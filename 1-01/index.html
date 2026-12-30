@@ -1,0 +1,1933 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>財政Ⅰ 第０１講 概論</title>
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="../public.css">
+  <style>
+    :root {
+      --paper: #f6f3ec;
+      --paper-deep: #efeae0;
+      --ink: #1c2830;
+      --ink-soft: #3d4c56;
+      --muted: #6b7780;
+      --line: #d9d1c3;
+      --accent: #2c5f66;
+      --accent-soft: #d7e6e4;
+      --gold: #a7844a;
+      --red: #c8201c;
+      --blue: #1f4fc4;
+      --shadow: 0 24px 60px rgba(12, 18, 22, 0.28);
+      --stage: #141b1f;
+      --radius: 18px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--stage);
+      color: var(--ink);
+      font-family: "Yu Gothic Medium", "Yu Gothic", "YuGothic", "Hiragino Sans", "Meiryo", sans-serif;
+      font-weight: 500;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 12px;
+      overflow: hidden;
+    }
+
+    .viewport {
+      width: min(100%, calc((100dvh - 72px) * 16 / 9));
+      max-height: calc(100dvh - 72px);
+      aspect-ratio: 16 / 9;
+      position: relative;
+    }
+
+    .deck {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      background: var(--paper);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    /* 文字も余白もスライドの幅に対する割合（cqw）で決める。画面の大きさが変わっても比率は同じ。
+       cqw は余白を除いた幅で計算されるので、.slide 自体には padding を付けない。
+       --f0 などは元の PowerPoint の文字サイズ、--fs と --lh は下の fitSlide() が調整する。 */
+    .slide {
+      container-type: size;
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--paper);
+      opacity: 0;
+      transform: translateX(28px);
+      pointer-events: none;
+      transition: opacity 0.45s var(--ease), transform 0.45s var(--ease);
+    }
+
+    .slide.is-active {
+      opacity: 1;
+      transform: none;
+      pointer-events: auto;
+      z-index: 2;
+    }
+
+    .slide.is-leaving {
+      opacity: 0;
+      transform: translateX(-22px);
+    }
+
+    .slide-kicker {
+      margin: 0 0 0.3em;
+      color: var(--accent);
+      letter-spacing: 0.16em;
+      font-size: 2cqw;
+      font-weight: 700;
+    }
+
+    .slide h1 {
+      margin: 0;
+      font-family: "Yu Mincho Demibold", "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "MS PMincho", serif;
+      font-weight: 600;
+      font-size: calc(var(--hf, 3.7) * var(--hs, 1) * 1cqw);
+      line-height: 1.25;
+      color: var(--ink);
+      letter-spacing: 0.02em;
+      word-break: auto-phrase;
+    }
+
+    .slide-rule {
+      width: 5.4cqw;
+      height: 0.22cqw;
+      margin: 0.5cqw 0 0;
+      background: linear-gradient(90deg, var(--gold), transparent);
+      border: 0;
+    }
+
+    /* 題名の高さと本文の始まりは、元のスライドの位置に合わせる */
+    .slide-head {
+      flex: none;
+      min-height: calc(var(--body-top, 22) * 1cqh);
+      padding-top: max(2.4cqh, calc(var(--title-y, 14.3) * 1cqh - var(--hf, 3.7) * 0.65cqw));
+      padding-bottom: 1cqh;
+    }
+
+    .slide-head, .slide-main {
+      margin-left: 4.4%;
+      margin-right: 3.8%;
+    }
+
+    .slide-main {
+      flex: 1;
+      min-height: 0;
+      padding-top: calc(var(--shift, 0) * 1cqh);
+      margin-bottom: 6cqh;
+    }
+
+    /* 小さな題名を図の端に重ねてある頁では、題名を図の上に出す */
+    .slide.small-title .slide-head { position: relative; z-index: 4; pointer-events: none; }
+
+    .slide.media-side .slide-head,
+    .slide.media-side .slide-main { margin-right: var(--text-right, 52%); }
+
+    .slide.media-below .slide-main { margin-bottom: calc((100 - var(--media-top)) * 1cqh + 1cqh); }
+
+    .slide .deco {
+      position: absolute;
+      object-fit: contain;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .slide .deco.is-flipped { scale: -1 1; }
+
+    .slide .deco.is-soft {
+      mask-image:
+        linear-gradient(to right, transparent, #000 var(--soft), #000 calc(100% - var(--soft)), transparent),
+        linear-gradient(to bottom, transparent, #000 var(--soft), #000 calc(100% - var(--soft)), transparent);
+      mask-composite: intersect;
+    }
+
+    .slide .deco-label {
+      position: absolute;
+      z-index: 4;
+      translate: -50% -50%;
+      font-size: calc(var(--f, 1) * 1.15cqw);
+      font-weight: 700;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .body-p, .bullets li {
+      color: var(--ink);
+      line-height: var(--lh, 1.36);
+      line-break: strict;
+      overflow-wrap: anywhere;
+    }
+
+    .body-p {
+      margin: 0 0 0.12em;
+      font-size: calc(var(--fp) * var(--fs, 1) * 1cqw);
+      white-space: pre-wrap;
+    }
+
+    .bullets {
+      margin: 0;
+      padding-left: calc(var(--f0) * var(--fs, 1) * 1.35cqw);
+    }
+
+    .bullets.lv1 { padding-left: calc(var(--f1) * var(--fs, 1) * 1.5cqw); }
+    .bullets.lv2 { padding-left: calc(var(--f2) * var(--fs, 1) * 1.8cqw); }
+    .bullets.lv3 { padding-left: calc(var(--f3) * var(--fs, 1) * 1.6cqw); }
+
+    .bullets li { margin: 0; }
+    .bullets.lv0 > li { font-size: calc(var(--f0) * var(--fs, 1) * 1cqw); }
+    .bullets.lv1 > li { font-size: calc(var(--f1) * var(--fs, 1) * 1cqw); }
+    .bullets.lv2 > li { font-size: calc(var(--f2) * var(--fs, 1) * 1cqw); }
+    .bullets.lv3 > li { font-size: calc(var(--f3) * var(--fs, 1) * 1cqw); }
+    .bullets.lv0 > li + li { margin-top: 0.14em; }
+    .body-p + .bullets, .bullets + .body-p { margin-top: calc(var(--fp) * var(--fs, 1) * 0.3cqw); }
+
+    /* 表。元のスライドの位置と列の幅に合わせ、入りきらないときは fitTable() が文字を縮める */
+    .table-box {
+      position: absolute;
+      z-index: 2;
+      font-size: calc(var(--f, 1.6) * var(--ts, 1) * 1cqw);
+    }
+
+    .table-flow {
+      margin: 0.6cqw 0;
+      font-size: calc(var(--fp) * var(--fs, 1) * 0.8cqw);
+    }
+
+    .slide table {
+      width: 100%;
+      border-collapse: collapse;
+      background: rgba(255, 255, 255, 0.6);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.25;
+    }
+
+    .table-box table { height: 100%; }
+    .slide :is(th, td) { padding: 0.1em 0.4em; border: 1px solid #b9b2a4; text-align: left; font-weight: 500; }
+    .slide th { background: var(--accent-soft); font-weight: 700; }
+    .slide :is(th, td).center { text-align: center; }
+    .slide :is(th, td).right { text-align: right; }
+
+    /* 番号だけの行（学生の考えを書き込む欄） */
+    .bullets li.blank { min-height: 1.75em; }
+
+    ol.bullets.lv0 { list-style-type: decimal; }
+    ol.bullets.lv1 { list-style-type: lower-alpha; }
+    ol.bullets.lv2 { list-style-type: lower-roman; }
+    ol.bullets.lv3 { list-style-type: decimal; }
+
+    .bullets > li::marker { color: var(--accent); }
+
+    .red { color: var(--red); }
+    .blue { color: var(--blue); }
+    a .red, a .blue { color: inherit; }
+
+    /* 数式画像は文字と同じ行に置き、文字の大きさに合わせて伸び縮みさせる */
+    .formula {
+      display: inline-block;
+      width: auto;
+      margin: -0.25em 0.2em;
+      vertical-align: middle;
+    }
+
+    .flow {
+      list-style: none;
+      display: flex;
+      align-items: stretch;
+      gap: 0;
+      margin: 0.9cqw 0 1.2cqw;
+      padding: 0;
+    }
+
+    .flow-step {
+      flex: 1 1 0;
+      min-width: 0;
+      margin-left: -1cqw;
+      padding: 1.5cqw 1.6cqw 1.5cqw 2.4cqw;
+      background: var(--accent-soft);
+      color: var(--ink);
+      text-align: center;
+      clip-path: polygon(0 0, calc(100% - 1.8cqw) 0, 100% 50%, calc(100% - 1.8cqw) 100%, 0 100%, 1.8cqw 50%);
+    }
+
+    .flow-step:first-child {
+      margin-left: 0;
+      padding-left: 1cqw;
+      clip-path: polygon(0 0, calc(100% - 1.8cqw) 0, 100% 50%, calc(100% - 1.8cqw) 100%, 0 100%);
+    }
+
+    .flow-step:nth-child(even) { background: #e7efe4; }
+
+    .flow-title {
+      display: block;
+      font-weight: 700;
+      font-size: 1.85cqw;
+      line-height: 1.3;
+    }
+
+    .flow-time {
+      display: block;
+      margin-top: 0.18em;
+      color: var(--accent);
+      font-size: 1.85cqw;
+      font-weight: 700;
+    }
+
+    .media-col {
+      display: flex;
+      flex-direction: column;
+      gap: 1cqw;
+    }
+
+    .slide:not(.slide--title) .media-col {
+      position: absolute;
+      z-index: 2;
+    }
+
+    .media-col img, .media-col video {
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+      object-fit: contain;
+      border-radius: 0.6cqw;
+      background: #fff;
+      box-shadow: 0 0.5cqw 1.2cqw rgba(28, 40, 48, 0.08);
+    }
+
+    /* frames:begin */
+    /* 図解のコマ。同じ枠に重ね、is-on の1枚だけを見せる */
+    .frames {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      border-radius: 0.6cqw;
+      background: #fff;
+      box-shadow: 0 0.5cqw 1.2cqw rgba(28, 40, 48, 0.08);
+      cursor: pointer;
+    }
+
+    .media-col .frame {
+      position: absolute;
+      inset: 0;
+      height: 100%;
+      border-radius: inherit;
+      box-shadow: none;
+      visibility: hidden;
+    }
+
+    .media-col .frame.is-on { visibility: inherit; }
+
+    .frame-no {
+      position: absolute;
+      top: 100%;
+      right: 0;
+      margin-top: 0.3cqw;
+      color: var(--muted);
+      font-size: 1.1cqw;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    body.is-capture .frame-no { display: none; }
+
+    @media print { .frame-no { display: none; } }
+
+    /* frames:end */
+    .narration { display: none; }
+
+    .slide-foot {
+      position: absolute;
+      left: 4.4%;
+      right: 4.4%;
+      bottom: 1.6cqh;
+      display: flex;
+      justify-content: space-between;
+      gap: 2cqw;
+      color: var(--muted);
+      font-size: 1.35cqw;
+      line-height: 1.3;
+    }
+
+    .slide.media-side .slide-foot { right: var(--text-right, 52%); }
+
+    .slide--title {
+      justify-content: center;
+      text-align: center;
+      background:
+        radial-gradient(circle at 12% 18%, rgba(44, 95, 102, 0.08), transparent 32%),
+        radial-gradient(circle at 88% 82%, rgba(167, 132, 74, 0.10), transparent 28%),
+        var(--paper);
+    }
+
+    .slide--title h1 { font-size: 6cqw; }
+
+    .slide--title .slide-rule { margin: 0.8cqw auto; }
+
+    .slide--title .subtitle {
+      margin: 0.4em 0 0;
+      font-size: 2.9cqw;
+      line-height: 1.4;
+      color: var(--ink-soft);
+      word-break: auto-phrase;
+    }
+
+    .slide--title .meta {
+      margin: 0.7em 0 0;
+      color: var(--ink-soft);
+      font-size: 2.1cqw;
+    }
+
+    .slide--title .media-col {
+      margin-top: 2cqw;
+      flex-direction: row;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .slide--title .media-col img {
+      flex: none;
+      width: auto;
+      max-width: 22%;
+      height: 19cqh;
+      box-shadow: none;
+      background: transparent;
+    }
+
+    .slide.is-active h1,
+    .slide.is-active .slide-kicker,
+    .slide.is-active .subtitle,
+    .slide.is-active .meta,
+    .slide.is-active .slide-rule {
+      animation: rise 0.55s var(--ease) both;
+    }
+
+    .slide.is-active .slide-kicker { animation-delay: 0.04s; }
+    .slide.is-active h1 { animation-delay: 0.10s; }
+    .slide.is-active .slide-rule { animation-delay: 0.18s; }
+    .slide.is-active .subtitle,
+    .slide.is-active .meta { animation-delay: 0.22s; }
+
+    .slide.is-active .body-p,
+    .slide.is-active .bullets li,
+    .slide.is-active .media-col > *,
+    .slide.is-active .deco,
+    .slide.is-active .deco-label,
+    .slide.is-active .table-box,
+    .slide.is-active .flow-step {
+      animation: rise 0.5s var(--ease) both;
+      animation-delay: calc(0.18s + var(--i, 0) * 0.07s);
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    .chrome {
+      width: min(100%, calc((100dvh - 72px) * 16 / 9));
+      height: 44px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 4px;
+      z-index: 5;
+    }
+
+    .chrome button {
+      appearance: none;
+      border: 1px solid #4d5c64;
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--ink);
+      border-radius: 999px;
+      min-width: 42px;
+      height: 36px;
+      padding: 0 12px;
+      cursor: pointer;
+      font: inherit;
+    }
+
+    .chrome button:hover { background: #fff; }
+
+    .progress {
+      flex: 1;
+      height: 4px;
+      background: #314047;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress > span {
+      display: block;
+      height: 100%;
+      width: 0;
+      background: var(--accent);
+      transition: width 0.35s var(--ease);
+    }
+
+    .counter {
+      min-width: 64px;
+      text-align: right;
+      color: #d5ddd8;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hint {
+      position: absolute;
+      top: 12px;
+      right: 16px;
+      color: var(--muted);
+      font-size: 12px;
+      z-index: 5;
+      transition: opacity 0.6s;
+    }
+
+    .hint.is-hidden { opacity: 0; }
+
+    .tts-script { display: none !important; }
+
+    a { color: var(--accent); }
+
+    @media (max-width: 800px) {
+      .hint { display: none; }
+    }
+
+    /* ブラウザの印刷で、全頁を1頁1枚で出す */
+    @media print {
+      @page { size: 13.333in 7.5in; margin: 0; }
+      html, body { display: block; height: auto; padding: 0; overflow: visible; background: none; }
+      .viewport, .deck { width: auto; height: auto; max-height: none; aspect-ratio: auto; overflow: visible; }
+      .deck { border-radius: 0; box-shadow: none; }
+      .chrome, .hint { display: none; }
+      .slide, .slide.is-active {
+        position: relative;
+        inset: auto;
+        width: 13.333in;
+        height: 7.5in;
+        opacity: 1;
+        transform: none;
+        break-after: page;
+        break-inside: avoid;
+        overflow: hidden;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+      }
+      .slide * { animation: none !important; transition: none !important; }
+    }
+
+    body.is-capture {
+      padding: 0;
+      background: var(--paper);
+    }
+
+    body.is-capture .chrome,
+    body.is-capture .hint { display: none; }
+
+    body.is-capture .viewport {
+      width: 1920px;
+      height: 1080px;
+      max-height: none;
+    }
+
+    /* MP4 では動画をこの枠に重ねるので、角を丸めない */
+    body.is-capture .slide:not(.slide--title) .media-col > * { border-radius: 0; }
+
+    body.is-capture .deck { border-radius: 0; box-shadow: none; }
+
+    body.is-capture .slide,
+    body.is-capture .slide * {
+      animation: none !important;
+      transition: none !important;
+    }
+
+    /* MP4 の出だし用に、文字を隠した画像を撮る（0: 題名も本文も隠す、1: 本文だけ隠す） */
+    body.is-layer-0 .slide :is(h1, .slide-kicker, .slide-rule),
+    body:is(.is-layer-0, .is-layer-1) .slide :is(.content-col, .subtitle, .meta, .deco, .deco-label, .table-box),
+    body:is(.is-layer-0, .is-layer-1) .slide--title .media-col { visibility: hidden; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .slide, .progress > span { transition: none; }
+      .slide.is-active h1,
+      .slide.is-active .slide-kicker,
+      .slide.is-active .subtitle,
+      .slide.is-active .meta,
+      .slide.is-active .slide-rule,
+      .slide.is-active .body-p,
+      .slide.is-active .bullets li,
+      .slide.is-active .media-col > *,
+      .slide.is-active .deco,
+      .slide.is-active .deco-label,
+      .slide.is-active .table-box,
+      .slide.is-active .flow-step { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="viewport">
+    <div class="deck" id="deck">
+<section class="slide slide--title" data-index="0" style="--fp:2.5;--f0:2.5;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.36;--title-y:30.5;--body-top:61.5">
+<p class="slide-kicker">財政学Ⅰ</p>
+<h1>第１講</h1>
+<hr class="slide-rule">
+<p class="subtitle">アクティブ・ラーニングによる財政学</p>
+<p class="meta">（初回オンデマンド）</p>
+<p class="meta">担当：川出 真清</p>
+<div class="media-col">
+<img src="img/s01_01.webp" alt="" style="--i:0">
+<img src="img/s01_02.webp" alt="" style="--i:1">
+</div>
+<audio class="narration" preload="none" src="audio/open.mp3"></audio>
+<p class="credit">音声：VOICEVOX Nemo　イラスト：いらすとや</p>
+</section>
+<section class="slide has-media media-side" data-index="1" style="--fp:2.35;--f0:2.61;--f1:2.35;--f2:1.83;--f3:1.95;--lh:1.82;--title-y:14.1;--body-top:20.8;--text-right:52.9%">
+<header class="slide-head">
+<h1>事前学習教材について</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">事前学習教材は<span class="red">YouTube動画</span>で提供、PDFで印刷可能
+<ol class="bullets lv1">
+<li style="--i:1">事前に閲覧していることを前提として授業は進みます
+</li>
+</ol>
+</li>
+<li style="--i:2">右のスライド内資料は<u>財政学と公共経済学の違いの解説する動画</u>
+<ol class="bullets lv1">
+<li style="--i:3">わかりにくい内容などは、授業内で質問してください
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<div class="media-col" style="left:48.5%;top:8.5%;width:48.9%;height:86.9%"><div class="frames" style="--i:4">
+<img class="frame is-on" src="img/pubecon_scope_f01.svg" alt="">
+<img class="frame" src="img/pubecon_scope_f02.svg" alt="">
+<img class="frame" src="img/pubecon_scope_f03.svg" alt="">
+<img class="frame" src="img/pubecon_scope_f04.svg" alt="">
+<img class="frame" src="img/pubecon_scope_f05.svg" alt="">
+<img class="frame" src="img/pubecon_scope_f06.svg" alt="">
+<img class="frame" src="img/pubecon_scope_f07.svg" alt="">
+<img class="frame" src="img/pubecon_scope_f08.svg" alt="">
+<audio class="frame-audio" preload="none" data-pause="0.4" src="audio/pubecon_scope_01.mp3"></audio>
+<audio class="frame-audio" preload="none" data-pause="0.4" src="audio/pubecon_scope_02.mp3"></audio>
+<audio class="frame-audio" preload="none" data-pause="0.4" src="audio/pubecon_scope_03.mp3"></audio>
+<audio class="frame-audio" preload="none" data-pause="0.4" src="audio/pubecon_scope_04.mp3"></audio>
+<audio class="frame-audio" preload="none" data-pause="0.4" src="audio/pubecon_scope_05.mp3"></audio>
+<audio class="frame-audio" preload="none" data-pause="0.4" src="audio/pubecon_scope_06.mp3"></audio>
+<audio class="frame-audio" preload="none" data-pause="0.4" src="audio/pubecon_scope_07.mp3"></audio>
+<audio class="frame-audio" preload="none" data-pause="0.4" src="audio/pubecon_scope_08.mp3"></audio>
+<span class="frame-no">1 / 8</span></div></div>
+<div class="slide-foot"><span></span><span class="page-no">2</span></div>
+<audio class="narration" preload="none" src="audio/s02.mp3"></audio>
+</section>
+<section class="slide" data-index="2" style="--fp:2.5;--f0:2.92;--f1:2.5;--f2:1.95;--f3:1.95;--lh:1.35;--title-y:14.2;--body-top:22.4">
+<header class="slide-head">
+<h1>本講義に入る前の注意事項</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">本講義は事前事後学習を伴う、アクティブ・ラーニングで実施します
+<ol class="bullets lv1">
+<li style="--i:1">初回授業は大学の方針でオンデマンド授業のみとなっています
+</li>
+<li style="--i:2">オンデマンドで事前学習をした上で、授業時間に同時双方向議論を行い、授業前後に事後学習レポート（事前課題・事後課題）の提出が必要です
+</li>
+<li style="--i:3">リアルタイム質疑の後で、講義の復習と各自の理解を深め、事後学習レポート（事後課題）をin Campusで提出します
+</li>
+</ol>
+</li>
+<li style="--i:4">履修環境に慣れるため、２回分は受講練習主体で実施します
+<ol class="bullets lv1">
+<li style="--i:5">使用方法で困難を抱えた場合には<a href="https://forms.gle/r8P6wo3u9Fd5XEsz9" target="_blank" rel="noopener">Google Forms</a>で連絡してください
+</li>
+<li style="--i:6">状況に応じて、受講方法の大きな修正が行われる可能性があります
+</li>
+</ol>
+</li>
+<li style="--i:7">in Campusでの諸課題には提出期限があります
+<ol class="bullets lv1">
+<li style="--i:8">１週間の期間内に提出をしないと、提出ができなくなるので注意してください
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s03_01.webp" alt="" style="left:82.70%;top:6.47%;width:9.96%;height:14.63%;">
+<div class="slide-foot"><span></span><span class="page-no">3</span></div>
+<audio class="narration" preload="none" src="audio/s03.mp3"></audio>
+</section>
+<section class="slide" data-index="3" style="--fp:2.92;--f0:2.92;--f1:2.5;--f2:1.95;--f3:1.95;--lh:1.28;--title-y:14.2;--body-top:21.2">
+<header class="slide-head">
+<h1>担当教員と履修上の注意点</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<p class="body-p" style="--i:0"><u>担当教員の紹介</u></p>
+<ol class="bullets lv0">
+<li style="--i:1">担当教員の紹介と連絡先
+<ol class="bullets lv1">
+<li style="--i:2">氏名	川出 真清（かわで ますみ）
+</li>
+<li style="--i:3">連絡先	<a href="https://forms.gle/r8P6wo3u9Fd5XEsz9" target="_blank" rel="noopener">Google Forms</a>で受付
+</li>
+<li style="--i:4">教材・課題	教材は<a href="https://masumi-kawade-lab.github.io/lecture-site/index.html" target="_blank" rel="noopener">教員HP</a>、課題はInCampus
+</li>
+</ol>
+</li>
+<li style="--i:5">簡単な質問や意見は授業後、面談の予約は<a href="https://forms.gle/r8P6wo3u9Fd5XEsz9" target="_blank" rel="noopener">Google Forms</a>
+<ol class="bullets lv1">
+<li style="--i:6">本人確認のため<span class="red">学籍番号と授業用メールアドレス情報</span>が必須
+</li>
+<li style="--i:7">提出期限後に課題を出したい、単位がほしい等のメッセージには<strong><span class="red">無返答</span></strong>
+</li>
+</ol>
+</li>
+</ol>
+<p class="body-p" style="--i:8"><u>履修の注意点</u></p>
+<ol class="bullets lv0">
+<li style="--i:9">前提履修科目はありません
+<ol class="bullets lv1">
+<li style="--i:10">事前課題と事後課題や単元別テスト学期末レポートの提出が必須
+</li>
+<li style="--i:11">授業中の私への質問は歓迎するが、質疑の妨害は厳禁
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco is-soft" src="img/s04_01.webp" alt="" style="left:75.12%;top:11.97%;width:16.58%;height:29.47%;--soft:7.4%;">
+<div class="slide-foot"><span></span><span class="page-no">4</span></div>
+<audio class="narration" preload="none" src="audio/s04.mp3"></audio>
+</section>
+<section class="slide" data-index="4" style="--fp:2.7;--f0:2.7;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.79;--title-y:14.2;--body-top:22.4">
+<header class="slide-head">
+<h1>科目概要と達成目標</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<p class="body-p" style="--i:0"><u><strong>科目概要</strong></u></p>
+<ol class="bullets lv0">
+<li style="--i:1">財政学の基本概念の講義、議論、考察を通じて公共への見識を養う
+</li>
+<li style="--i:2">経済統治の現状、歴史、課題への理解を深め、背景概念の考察を深める
+</li>
+</ol>
+<p class="body-p" style="--i:3"><u><strong>達成目標</strong></u></p>
+<ol class="bullets lv0">
+<li style="--i:4">経済統治機構に内在する課題を全般的に把握した上で、規範評価できる
+</li>
+<li style="--i:5">我が国の歴史的経緯や諸外国との比較を通じ、改善方針を模索できる
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s05_01.webp" alt="" style="left:80.70%;top:7.19%;width:11.95%;height:21.25%;">
+<div class="slide-foot"><span></span><span class="page-no">5</span></div>
+<audio class="narration" preload="none" src="audio/s05.mp3"></audio>
+</section>
+<section class="slide" data-index="5" style="--fp:2.4;--f0:2.22;--f1:1.98;--f2:1.87;--f3:1.95;--lh:1.82;--title-y:14.2;--body-top:22.4">
+<header class="slide-head">
+<h1>講義の進め方</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">リアルタイム型授業は90分間の議論形式、オンライン教材は講義形式、この授業はハイフレックス授業は実施しませんが、わずかですがオンデマンド授業の場合があります
+<ol class="bullets lv1">
+<li style="--i:1"><u>教科書なし</u>（参考書：<a href="http://www.amazon.co.jp/dp/4535806063" target="_blank" rel="noopener">川出真清「公共経済学」日本評論社 </a>）、<a href="https://masumi-kawade-lab.github.io/lecture-site/pubfin.html" target="_blank" rel="noopener">講義スライド</a>、 <a href="https://www.youtube.com/@kawademclass" target="_blank" rel="noopener">YouTube解説動画</a>
+</li>
+<li style="--i:2">授業時間での質疑・議論、授業冒頭にフィードバックと授業資料の質問返答を行う
+</li>
+</ol>
+</li>
+<li style="--i:3">講義資料は<a href="https://masumi-kawade-lab.github.io/lecture-site/index.html" target="_blank" rel="noopener">教員HP</a>で配布、対面で質疑（オンライン活用も検討）
+<ol class="bullets lv1">
+<li style="--i:4">与えられたテーマについて「<u>自由な観察と柔軟な気付きを繰り返し、有機的に事柄を結びつける</u>」という一連の営為の中で学科の概念を各受講者の中で深める
+</li>
+<li style="--i:5">自分の考察に加えて、教員や周囲の受講生の助けを借りながら、受講者自身が設定した身につけたい財政学に関する理解を深めることが重要
+</li>
+</ol>
+</li>
+<li style="--i:6">事前事後課題、単元別テストと学期末レポートは、オンラインのみでの掲載および提出
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s06_01.webp" alt="" style="left:85.18%;top:6.29%;width:10.48%;height:18.63%;">
+<div class="slide-foot"><span></span><span class="page-no">6</span></div>
+<audio class="narration" preload="none" src="audio/s06.mp3"></audio>
+</section>
+<section class="slide has-media" data-index="6" style="--fp:2.5;--f0:2.5;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.36;--title-y:8.7;--body-top:22">
+<header class="slide-head">
+<h1>授業ホームページの利用方法について</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+</div>
+<div class="media-col" style="left:6.0%;top:17.7%;width:86.7%;height:77.3%">
+<div class="soon"><p>授業ホームページの使い方の動画は、新しいホームページに合わせて準備中です。</p><p><a href="https://masumi-kawade-lab.github.io/lecture-site/pubfin.html" target="_blank" rel="noopener">授業ホームページを開く</a></p></div>
+</div>
+<div class="slide-foot"><span></span><span class="page-no">7</span></div>
+</section>
+<section class="slide" data-index="7" style="--fp:2.7;--f0:2.7;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.44;--title-y:14.2;--body-top:22.4">
+<header class="slide-head">
+<h1>授業の進行表（アクティブ・ラーニング）</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<p class="body-p" style="--i:0;font-size:calc(2.65 * var(--fs, 1) * 1cqw)">基本的には以下の通り：<u><span class="red">事前の教材閲覧と学習前提</span></u>で授業が進むことに注意！</p><ol class="flow" aria-label="授業の進行"><li class="flow-step" style="--i:1"><span class="flow-title">重要伝達</span><span class="flow-time">１０分</span></li><li class="flow-step" style="--i:2"><span class="flow-title">事前後課題への返答</span><span class="flow-time">１０分</span></li><li class="flow-step" style="--i:3"><span class="flow-title">分析対話</span><span class="flow-time">３５分</span></li><li class="flow-step" style="--i:4"><span class="flow-title">探求対話</span><span class="flow-time">３５分</span></li></ol><p class="body-p" style="--i:5">対話は<strong>各人の思考のリレー</strong>：前の発言を踏まえてくれるとありがたい</p>
+<ol class="bullets lv0">
+<li style="--i:6">「先程の質問で思いついたのだけれど・・・」「先程の意見とは反対になってしまうけれど・・・」「先程の意見とは違う観点だけれども・・・」
+</li>
+<li style="--i:7"><strong>間違っていい</strong>、<strong>的はずれでいい</strong>、<u><span class="red">自分の疑問や意見を述べることが大事</span></u>
+</li>
+<li style="--i:8">前の学生の意見を肯定的に考えて、議論を活性化させる気持ちを持とう！
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s08_01.webp" alt="" style="left:83.37%;top:5.20%;width:9.38%;height:16.86%;">
+<div class="slide-foot"><span></span><span class="page-no">8</span></div>
+<audio class="narration" preload="none" src="audio/s08.mp3"></audio>
+</section>
+<section class="slide" data-index="8" style="--fp:2.5;--f0:2.7;--f1:2.31;--f2:1.93;--f3:1.95;--lh:1.35;--title-y:12.8;--body-top:20.0">
+<header class="slide-head">
+<h1>成績の決定方法</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">140点満点（授業参加:30、事前課題と事後課題:60、単元別テスト:30、学期末レポート:20）の合計を相対評価、単位取得は絶対評価
+<ol class="bullets lv1">
+<li style="--i:1">事前事後課題はほぼ毎回提出が必要
+<ol class="bullets lv2">
+<li style="--i:2"><span class="red">回答開始が授業当日の午前12時から、回答期限が授業前日の午後23時59分まで</span>
+</li>
+</ol>
+</li>
+<li style="--i:3">授業参加は<u>発言評価１回１０点</u>で、１日１回が上限で、総回数上限は３回
+<ol class="bullets lv2">
+<li style="--i:4">好成績には授業での一定回数の発言(質疑・議論参加)が必要 (原則3回が上限)
+</li>
+<li style="--i:5">発言得点の申請はHPの補足情報か、授業時QRコードで、授業後１時間後まで
+</li>
+</ol>
+</li>
+<li style="--i:6">単元テストは2回、正誤問題形式にてin Campusで期間限定実施
+</li>
+<li style="--i:7">学期末レポートは1回、論述形式にてin Campusで期間限定実施
+<ol class="bullets lv2">
+<li style="--i:8">財政学の与えられたテーマについて各自の回答を行う論述課題
+</li>
+</ol>
+</li>
+</ol>
+</li>
+<li style="--i:9">事前事後課題、学期末レポートの他者酷似は、1回毎にマイナス40点
+<ol class="bullets lv1">
+<li style="--i:10">酷似回答の有無は、最終成績発表後まで開示しない
+</li>
+<li style="--i:11">著しいマナー違反は指摘毎にマイナス30点のペナルティ
+</li>
+<li style="--i:12;font-size:calc(2.25 * var(--fs, 1) * 1cqw)">最終授業は発言特例回：ただし「<strong><span class="red">議論のための議論</span></strong>」をした学生は、<u><span class="red">次はあてません</span></u>
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s09_01.webp" alt="" style="left:83.84%;top:45.99%;width:9.21%;height:18.64%;">
+<div class="slide-foot"><span></span><span class="page-no">9</span></div>
+<audio class="narration" preload="none" src="audio/s09.mp3"></audio>
+</section>
+<section class="slide" data-index="9" style="--fp:2.5;--f0:2.48;--f1:2.12;--f2:1.77;--f3:1.95;--lh:1.35;--title-y:14.2;--body-top:22.4">
+<header class="slide-head">
+<h1>ペナルティ・ルールについて</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">授業妨害や評定妨害には極めて厳しい<strong><span class="red">ペナルティ・ルールを適用</span></strong>
+<ol class="bullets lv1">
+<li style="--i:1">授業中の騒音や他学生の誹謗中傷は指摘毎にマイナス３０点：Comment Screen等
+<ol class="bullets lv2">
+<li style="--i:2">少々の騒がしさや誹謗中傷に当たらなければ該当しない
+</li>
+</ol>
+</li>
+<li style="--i:3">課題における評定妨害は不適切回答はすべて<span class="red">０点にした上でペナルティ</span>
+</li>
+</ol>
+</li>
+<li style="--i:4">課題の評定妨害は課題の酷似回答や不適切回答によるもの
+<ol class="bullets lv1">
+<li style="--i:5">事前事後課題の空欄、無意味な文字列による課題提出は３回目から毎回<span class="red">マイナス３０点</span>
+</li>
+<li style="--i:6">発言をしていないのに発言したとして申請した場合も３回目から毎回<span class="red">マイナス３０点</span>
+</li>
+<li style="--i:7">酷似回答は１回毎に<span class="red">マイナス４０点</span>：生成AIを含む他所文章を活用する際にも注意！
+</li>
+</ol>
+</li>
+<li style="--i:8">事前事後課題、期末レポートの酷似発見・判定方法
+<ol class="bullets lv1">
+<li style="--i:9">酷似判定は大学の「<span class="red">剽窃チェッカー</span>」で洗い出し、教員による個別判定を実施する
+<ol class="bullets lv2">
+<li style="--i:10">最終評定段階で判定、事前事後課題と学期末レポートで必ず実施（回数分ペナルティ）
+</li>
+</ol>
+</li>
+<li style="--i:11"><strong><span class="red">最低得点保証</span></strong>：オリジナルの文章であれば、内容を問わず最低得点は保証 (除：酷似)
+</li>
+<li style="--i:12"><strong><span class="red">早期提出キャンペーン</span></strong>：早めに期末レポートを出すと良いことも・・・
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s10_01.webp" alt="" style="left:85.26%;top:6.82%;width:8.78%;height:22.45%;">
+<div class="slide-foot"><span></span><span class="page-no">10</span></div>
+<audio class="narration" preload="none" src="audio/s10.mp3"></audio>
+</section>
+<section class="slide" data-index="10" style="--fp:1.94;--f0:2.5;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.35;--title-y:14.2;--body-top:19.4">
+<header class="slide-head">
+<h1>講義計画：財政学Ⅰ（予算論・政府間財政論）</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<p class="body-p" style="--i:0">第   １回 導入：アクティブラーニングによる財政学</p>
+<p class="body-p" style="--i:1">第   ２回 財政事情・国民経済概論１：財政学の対象と基本視点</p>
+<p class="body-p" style="--i:2">第   ３回 財政事情・国民経済概論２：財政規範と財政学史</p>
+<p class="body-p" style="--i:3">第   ４回 財政事情・国民経済概論３：日本の財政史と経済の現状</p>
+<p class="body-p" style="--i:4">第   ５回 財政事情・国民経済概論４：レビュー・セッション</p>
+<p class="body-p" style="--i:5">第   ６回 特別講義：ゲスト講義[専修大・実施時期未定]・経済学相談 [高千穂大]</p>
+<p class="body-p" style="--i:6">第   ７回 予算論１：予算構造と予算原則</p>
+<p class="body-p" style="--i:7">第   ８回 予算論２：予算編成過程</p>
+<p class="body-p" style="--i:8">第   ９回 予算論３：予算の政治過程と公務員制度</p>
+<p class="body-p" style="--i:9">第１０回 予算論４：レビュー・セッション</p>
+<p class="body-p" style="--i:10">第１１回 政府間財政論１：地方財政の構造と地方交付税</p>
+<p class="body-p" style="--i:11">第１２回 政府間財政論２：地方分権と地方政府の破綻処理</p>
+<p class="body-p" style="--i:12">第１３回 政府間財政論３：レビュー・セッション</p>
+<p class="body-p" style="--i:13">第１４回 比較財政論：財政制度の国際比較</p>
+<p class="body-p" style="--i:14">第１５回 まとめ：レビュー・セッション</p>
+</div>
+</div>
+<img class="deco" src="img/s11_01.webp" alt="" style="left:77.24%;top:50.00%;width:15.42%;height:38.20%;">
+<div class="slide-foot"><span></span><span class="page-no">11</span></div>
+<audio class="narration" preload="none" src="audio/s11.mp3"></audio>
+</section>
+<section class="slide" data-index="11" style="--fp:2.22;--f0:2.56;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.3;--title-y:14.2;--body-top:22.4">
+<header class="slide-head">
+<h1>アクティブ・ラーニングの練習</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<p class="body-p" style="--i:0">授業の導入と慣れるための練習です。実際の授業の中で、各自で考えてください。その考えに至ったポイントを思い返して下さい。</p>
+<p class="body-p" style="--i:1"><u><strong>事前課題：この科目を受講した理由</strong></u></p>
+<p class="body-p" style="--i:2;font-size:calc(3.33 * var(--fs, 1) * 1cqw)"><strong>　</strong></p>
+<ol class="bullets lv0">
+<li class="blank" style="--i:3">
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s12_01.webp" alt="" style="left:81.57%;top:39.90%;width:13.81%;height:26.53%;">
+<div class="slide-foot"><span></span><span class="page-no">12</span></div>
+<audio class="narration" preload="none" src="audio/s12.mp3"></audio>
+</section>
+<section class="slide" data-index="12" style="--fp:2.5;--f0:3.33;--f1:2.5;--f2:1.95;--f3:1.95;--lh:1.79;--title-y:14.2;--body-top:22.4">
+<header class="slide-head">
+<h1>財政学の主題</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">財政学は政府活動を資源面から検討
+<ol class="bullets lv1">
+<li style="--i:1">公共部門(公的部門)が必要がなのか、そもそも公共とは何なのか
+</li>
+</ol>
+</li>
+<li style="--i:2">財政活動は市場活動の中で政府部門が行う経済活動
+<ol class="bullets lv1">
+<li style="--i:3">政府による強制と誘導による経済統治と経済社会との関係性
+</li>
+</ol>
+</li>
+<li style="--i:4">政府部門は徴税、公的支出、公債発行という手段を使う
+<ol class="bullets lv1">
+<li style="--i:5">徴税、公的支出、公債発行とは何のために行うのか
+</li>
+<li style="--i:6">公共部門は万能なのか、それとも何らかの課題があるのか
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s13_01.webp" alt="" style="left:74.87%;top:5.39%;width:14.83%;height:26.37%;">
+<div class="slide-foot"><span></span><span class="page-no">13</span></div>
+<audio class="narration" preload="none" src="audio/s13.mp3"></audio>
+</section>
+<section class="slide" data-index="13" style="--fp:2.5;--f0:2.58;--f1:1.94;--f2:1.95;--f3:1.95;--lh:1.61;--title-y:14.2;--body-top:22.4">
+<header class="slide-head">
+<h1>財政学、行政学、政治学と比較</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">政治学：社会の利害対立を調整し、集団の意思決定するめの権力構造を研究
+<ol class="bullets lv1">
+<li style="--i:1">関心領域：権力構造、政党、選挙、政治思想
+</li>
+<li style="--i:2">一つの共同体を調整してまとめる方法論： Mediator (調停者) か、Arbitrator (仲裁者) か
+</li>
+</ol>
+</li>
+<li style="--i:3">行政学：公共組織の効率・効果的な活動を行うための執行過程を研究
+<ol class="bullets lv1">
+<li style="--i:4">関心領域：政府組織、官僚制、政策過程、公務員制度
+</li>
+<li style="--i:5">政治学から19世紀末に分化、効率的な国家経営の構築：官僚制、新公共経営論、ガバナンス論
+</li>
+</ol>
+</li>
+<li style="--i:6">財政学：政府の経済活動が効率・効果的資源配分になるため利害構造を研究
+<ol class="bullets lv1">
+<li style="--i:7">関心領域：税制、国家予算、公債、政府支出
+</li>
+<li style="--i:8">国王の財政顧問として、国家（王室）の繁栄を模索：重商主義、重農主義、資本主義、社会主義
+</li>
+</ol>
+</li>
+<li style="--i:9">対象が同じで、アプローチが異なるだけで、相互に影響する
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s14_01.webp" alt="" style="left:83.80%;top:2.88%;width:10.47%;height:18.61%;">
+<div class="slide-foot"><span></span><span class="page-no">14</span></div>
+<audio class="narration" preload="none" src="audio/s14.mp3"></audio>
+</section>
+<section class="slide" data-index="14" style="--fp:2.5;--f0:2.78;--f1:2.5;--f2:2.22;--f3:1.88;--lh:1.35;--title-y:14.2;--body-top:21.1">
+<header class="slide-head">
+<h1>社会の形成と公共部門の位置付け</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">社会は２人以上の生命体で形成される<span class="red">共同活動</span>：幸福追求の一環
+<ol class="bullets lv1">
+<li style="--i:1">協力と分業：双方の違いを活かした互恵的支援、専門化の便益
+</li>
+<li style="--i:2">共同体と個人：互恵の約束という自由の制約、個人領域の不可侵
+<ol class="bullets lv2">
+<li style="--i:3">他害原則：Ｊ・S・ミルによる「他者の自由を侵害しない範囲の自由」
+<ol class="bullets lv3">
+<li style="--i:4">価値観と社会合意：個人の価値観の自由と共同体での価値観の合意形成
+</li>
+</ol>
+</li>
+<li style="--i:5">多様な共同体：家族、友人・恋人、サークル、学校、会社、政府
+</li>
+</ol>
+</li>
+</ol>
+</li>
+<li style="--i:6">政府は強制力の範囲で共同体の管理を担当
+<ol class="bullets lv1">
+<li style="--i:7">公権力：<span class="red">自然権</span>(生命・自由・経済活動を含む幸福追求)の擁護義務と「<a href="https://laws.e-gov.go.jp/law/321CONSTITUTION" target="_blank" rel="noopener">公共の福祉</a>」(<span class="red">共通善・公益</span>：Common Good)の範囲内での制限権利
+</li>
+<li style="--i:8">民主主義による合意の担保：管理者の選出過程 (cf. 専制主義、多数決)
+<ol class="bullets lv2">
+<li style="--i:9">統治と統制：自発的合意による従属と抑圧的強制による隷属
+</li>
+</ol>
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco is-soft" src="img/s15_01.webp" alt="" style="left:85.89%;top:3.72%;width:10.87%;height:19.32%;--soft:3.2%;">
+<div class="slide-foot"><span></span><span class="page-no">15</span></div>
+<audio class="narration" preload="none" src="audio/s15.mp3"></audio>
+</section>
+<section class="slide" data-index="15" style="--fp:2.5;--f0:3.33;--f1:2.5;--f2:2.08;--f3:1.95;--lh:1.77;--title-y:14.2;--body-top:22.4">
+<header class="slide-head">
+<h1>統治における相反関係：支配者と民衆</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">支配者：君主、経営者、官僚等のテクノクラート(専門家)
+<ol class="bullets lv1">
+<li style="--i:1">専門的なスキルと高度な統治能力により社会安定が可能
+<ol class="bullets lv2">
+<li style="--i:2">欠点：スキルの独占によるギルド化と専制支配による民衆への収奪
+</li>
+</ol>
+</li>
+</ol>
+</li>
+<li style="--i:3">民衆：支配を受ける存在で個々は弱いが集合で強者
+<ol class="bullets lv1">
+<li style="--i:4">多くの人間が協力しながら社会活動を実現、社会変動の基礎
+<ol class="bullets lv2">
+<li style="--i:5">欠点：統治スキルがなく、感情的で刹那的、スキル習得にも消極的
+</li>
+</ol>
+</li>
+</ol>
+</li>
+<li style="--i:6;font-size:calc(2.92 * var(--fs, 1) * 1cqw)">支配者の力が強いと権威主義的、民衆が強いと衆愚的に運営
+<ol class="bullets lv1">
+<li style="--i:7">両極は権威主義とポピュリズム、バランスを崩さない枠組み
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s16_01.webp" alt="" style="left:84.34%;top:4.00%;width:12.16%;height:20.00%;">
+<div class="slide-foot"><span></span><span class="page-no">16</span></div>
+<audio class="narration" preload="none" src="audio/s16.mp3"></audio>
+</section>
+<section class="slide" data-index="16" style="--fp:2.92;--f0:3.33;--f1:2.5;--f2:1.95;--f3:1.95;--lh:1.71;--title-y:14.2;--body-top:22.4">
+<header class="slide-head">
+<h1>社会支配の強制力の３分類</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">統治(Govern)：社会が安定を企図して介入する
+<ol class="bullets lv1">
+<li style="--i:1">フーコーの統治性、自由の放棄を自発的に行う
+</li>
+</ol>
+</li>
+<li style="--i:2">統制(Regulate, Direct)：規則を定めて順守させる
+<ol class="bullets lv1">
+<li style="--i:3">マジョーネの規制国家：厳格な規則とその外側の自由
+</li>
+</ol>
+</li>
+<li style="--i:4">制御(Control, Dictate)：支配者の意のままに行動させる
+<ol class="bullets lv1">
+<li style="--i:5">アーレントの全体主義、オーウェルのニュースピーク：完全な支配
+</li>
+</ol>
+</li>
+</ol>
+<p class="body-p" style="--i:6">→ 社会をだれがどの程度支配するのかは個人の生活に大きな影響</p>
+</div>
+</div>
+<img class="deco" src="img/s17_01.webp" alt="" style="left:82.77%;top:6.76%;width:13.82%;height:26.06%;">
+<div class="slide-foot"><span></span><span class="page-no">17</span></div>
+<audio class="narration" preload="none" src="audio/s17.mp3"></audio>
+</section>
+<section class="slide" data-index="17" style="--fp:2.5;--f0:2.58;--f1:1.94;--f2:1.95;--f3:1.95;--lh:1.45;--title-y:12.1;--body-top:18.0">
+<header class="slide-head">
+<h1>被支配者の言語的分類</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">庶民(Commons)：相互支援をしながら生きる被支配階級
+<ol class="bullets lv1">
+<li style="--i:1">支配者層である主人(Lord)との対比概念、様々な背景を持つ人々の自洗発生的共同体
+</li>
+</ol>
+</li>
+<li style="--i:2">人民(People)：被支配者の立場で結束して支配者層に対抗
+<ol class="bullets lv1">
+<li style="--i:3">支配者の機能不全に対する抵抗運動やポピュリズムによる連帯共同体
+</li>
+</ol>
+</li>
+<li style="--i:4">国民(Nation)：地縁・血縁を基礎とした国民国家を支持
+<ol class="bullets lv1">
+<li style="--i:5">国と国民の運命共同体としての国民国家[全体主義を含む]
+</li>
+</ol>
+</li>
+<li style="--i:6">市民(Citizen)：権利と義務の契約を基礎とした相互合意を重視
+<ol class="bullets lv1">
+<li style="--i:7">地縁血縁を否定した自由民主主義や社会主義による契約共同体
+</li>
+</ol>
+</li>
+<li style="--i:8">大衆(Mass・Crowd)：群衆という塊としての存在で不安定な行動
+<ol class="bullets lv1">
+<li style="--i:9">単純に人々が集まって構成され、動静が予見できない暴走する恐れのある人の群れ
+</li>
+</ol>
+</li>
+<li style="--i:10">その他、公衆(Public)、臣民(Subject)、諸個人(Multitude)といった枠組みも
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s18_01.webp" alt="" style="left:76.86%;top:3.57%;width:17.45%;height:20.36%;">
+<div class="slide-foot"><span></span><span class="page-no">18</span></div>
+<audio class="narration" preload="none" src="audio/s18.mp3"></audio>
+</section>
+<section class="slide" data-index="18" style="--fp:2.92;--f0:3.33;--f1:2.5;--f2:1.95;--f3:1.95;--lh:1.57;--title-y:13.6;--body-top:19.8">
+<header class="slide-head">
+<h1>法による統治と資源による統治</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">統治が政治は自由民主主義、経済では資本主義の基本
+<ol class="bullets lv1">
+<li style="--i:1">自由と平等を基礎とし、民意を集約して試行錯誤しながら社会を治める
+</li>
+<li style="--i:2">欲望の肯定とその調節に主体的な庶民の関与を求め、認める枠組み
+</li>
+</ol>
+</li>
+<li style="--i:3">法による統治：共通規範の強制、自発的遵守
+<ol class="bullets lv1">
+<li style="--i:4">必要最低限の強制力と周辺部分の自発的遵守
+</li>
+</ol>
+</li>
+<li style="--i:5">資源による統治：財産権の制限、資源配分の合意尊重
+<ol class="bullets lv1">
+<li style="--i:6">必要最低限の制限と資源配分の社会合意の尊重
+</li>
+</ol>
+</li>
+</ol>
+<p class="body-p" style="--i:7">→ 欲望と損得を原動力とする経済活動の統治は資本主義でも不可避</p>
+</div>
+</div>
+<img class="deco is-soft" src="img/s19_01.webp" alt="" style="left:86.21%;top:2.38%;width:10.87%;height:19.32%;--soft:3.2%;">
+<div class="slide-foot"><span></span><span class="page-no">19</span></div>
+<audio class="narration" preload="none" src="audio/s19.mp3"></audio>
+</section>
+<section class="slide" data-index="19" style="--fp:2.5;--f0:3.33;--f1:2.5;--f2:1.95;--f3:1.95;--lh:1.45;--title-y:13.6;--body-top:19.8">
+<header class="slide-head">
+<h1>統治思想の変遷：古代ギリシア～ルネサンス</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">古代ギリシア：ソクラテス、プラトン、アリストテレス
+<ol class="bullets lv1">
+<li style="--i:1">欲望の調節に主体的な庶民の関与を求め、徳の実践を要請
+</li>
+<li style="--i:2">ソクラテスの死と哲人政治のプラトン、完成形としてのアリストテレス
+</li>
+</ol>
+</li>
+<li style="--i:3">中世欧州：アウグスティヌス、アクィナス
+<ol class="bullets lv1">
+<li style="--i:4">キリスト教を中心とする自然秩序に真理を求める宗教的統治
+</li>
+</ol>
+</li>
+<li style="--i:5">ルネサンス・宗教改革：ルター、カルヴァン、モア、マキャベリ
+<ol class="bullets lv1">
+<li style="--i:6">宗教改革に伴う一つの物語の終焉、絶対王政や主権国家の台頭の契機
+</li>
+<li style="--i:7">ユートピア(共産主義の理想郷)、リアリズムによる統制社会など多様化
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s20_01.webp" alt="" style="left:82.98%;top:41.95%;width:13.76%;height:24.47%;">
+<div class="slide-foot"><span></span><span class="page-no">20</span></div>
+<audio class="narration" preload="none" src="audio/s20.mp3"></audio>
+</section>
+<section class="slide" data-index="20" style="--fp:2.45;--f0:3.26;--f1:2.45;--f2:1.91;--f3:1.95;--lh:1.82;--title-y:13.6;--body-top:19.8">
+<header class="slide-head">
+<h1>統治思想の変遷：市民革命期～現代</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">市民革命期：ホッブズ、ロック、ルソー、シモン、マルクス
+<ol class="bullets lv1">
+<li style="--i:1">社会契約説に基づく、民主主義の礎の確立、市民革命の肯定
+</li>
+<li style="--i:2">漸進主義的な現実解決路線と急進的な社会革命路線の萌芽
+</li>
+</ol>
+</li>
+<li style="--i:3">近代：シュミット、シュンペーター、ハイエク
+<ol class="bullets lv1">
+<li style="--i:4">社会統治の強制力の行使について、多様な価値観が確立
+</li>
+<li style="--i:5">大衆の統治：ウォーラス、フロム、オルテガ、コーンハウザー、アーレント
+</li>
+</ol>
+</li>
+<li style="--i:6">現代： ロールズ、ノージック、セン、ハーバーマス
+<ol class="bullets lv1">
+<li style="--i:7">統治思想の多様化と共通認識の醸成の困難さ、産業構造変化と思想変化
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s21_01.webp" alt="" style="left:79.59%;top:34.19%;width:16.07%;height:28.57%;">
+<div class="slide-foot"><span></span><span class="page-no">21</span></div>
+<audio class="narration" preload="none" src="audio/s21.mp3"></audio>
+</section>
+<section class="slide" data-index="21" style="--fp:2.5;--f0:3.33;--f1:2.5;--f2:1.95;--f3:1.95;--lh:1.65;--title-y:13.6;--body-top:19.8">
+<header class="slide-head">
+<h1>近代哲学の変遷</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">近代合理主義：ベーコン、デカルト、ニュートン
+<ol class="bullets lv1">
+<li style="--i:1">ルネサンス期の宗教から科学への展開の萌芽
+</li>
+<li style="--i:2">イギリス経験論(帰納法)、大陸合理論(演繹法)の確立と人間主体の世界観
+</li>
+</ol>
+</li>
+<li style="--i:3">啓蒙主義：カント、ヘーゲル
+<ol class="bullets lv1">
+<li style="--i:4">理性への完全性への期待、演繹的世界観の構築、歴史的発展観
+</li>
+<li style="--i:5">人間さえも理性的に効率化すべき対象→全体主義肯定の土壌
+</li>
+</ol>
+</li>
+<li style="--i:6">実存主義：サルトル、ニーチェ、ハイデガー
+<ol class="bullets lv1">
+<li style="--i:7">第二次大戦後に、理性や科学より、自らの価値観を重視する世界観
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s22_01.webp" alt="" style="left:82.80%;top:4.00%;width:16.30%;height:29.00%;">
+<div class="slide-foot"><span></span><span class="page-no">22</span></div>
+<audio class="narration" preload="none" src="audio/s22.mp3"></audio>
+</section>
+<section class="slide" data-index="22" style="--fp:2.5;--f0:3.33;--f1:2.5;--f2:1.95;--f3:1.95;--lh:1.69;--title-y:13.6;--body-top:19.8">
+<header class="slide-head">
+<h1>現代哲学の変遷</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">構造主義：レヴィ＝ストロース、フーコー
+<ol class="bullets lv1">
+<li style="--i:1">言語や社会に潜む見えない支配構造に着目、人間の被支配性に着目
+</li>
+</ol>
+</li>
+<li style="--i:2">脱構造主義：デリダ、ドゥルーズ、リオタール
+<ol class="bullets lv1">
+<li style="--i:3">構造の不規則性、可変性に着目、多様化を肯定して、二項対立を脱構造化
+</li>
+<li style="--i:4">現在の多様性の進化は脱構造主義的世界観に影響されているとされる
+</li>
+</ol>
+</li>
+<li style="--i:5">超人間主義：ボストロム、カーツワイル
+<ol class="bullets lv1">
+<li style="--i:6">科学技術による人間という生命体の境界線のあいまい化に着目、人間という枠を超えた「生命とは何か」という問い
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s23_01.webp" alt="" style="left:81.13%;top:1.69%;width:13.09%;height:28.20%;">
+<div class="slide-foot"><span></span><span class="page-no">23</span></div>
+<audio class="narration" preload="none" src="audio/s23.mp3"></audio>
+</section>
+<section class="slide" data-index="23" style="--fp:2.5;--f0:3.33;--f1:2.5;--f2:1.95;--f3:1.95;--lh:1.45;--title-y:13.6;--body-top:19.0">
+<header class="slide-head">
+<h1>欲望の統治を体系的に理解する</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">財政制度という欲望を統制する枠組みの理解
+<ol class="bullets lv1">
+<li style="--i:1">法的手続きを理解して、大衆と支配者の欲望の統制手段を学ぶ
+</li>
+</ol>
+</li>
+<li style="--i:2">慣例や運用の実態と背景ある社会力学の理解
+<ol class="bullets lv1">
+<li style="--i:3">準制度といえる慣例や実際の運用の背景にある利害関係を学ぶ
+</li>
+</ol>
+</li>
+<li style="--i:4">学術的規範による構造や実体の評価への理解
+<ol class="bullets lv1">
+<li style="--i:5">財政学、経済学、法学、政治学、社会学、哲学などの価値判断を学ぶ
+</li>
+</ol>
+</li>
+<li style="--i:6">ナラティブによる総合化と他のナラティブの客観評価
+<ol class="bullets lv1">
+<li style="--i:7">自分だけの物語の構築と他者を含む物語の客観的評価と改善プロセス
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s24_01.webp" alt="" style="left:79.31%;top:3.44%;width:18.58%;height:31.13%;">
+<div class="slide-foot"><span></span><span class="page-no">24</span></div>
+<audio class="narration" preload="none" src="audio/s24.mp3"></audio>
+</section>
+<section class="slide" data-index="24" style="--fp:2.5;--f0:3.33;--f1:2.5;--f2:1.95;--f3:1.95;--lh:1.65;--title-y:13.6;--body-top:19.0">
+<header class="slide-head">
+<h1>資格試験や公務員試験を目指す場合の視点</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">制度知識は制度の細かな部分の問い方に合わせる
+<ol class="bullets lv1">
+<li style="--i:1">試験という形式（特に正誤問題）に合わせた組み換えや誤誘導を把握
+</li>
+<li style="--i:2">授業における基本知識を踏まえて、類推することも一つの方法
+</li>
+</ol>
+</li>
+<li style="--i:3">論述は必要に応じて数理的な公共経済学が必要
+<ol class="bullets lv1">
+<li style="--i:4">公共財の最適供給、外部性、補助金、負の所得税、租税の転嫁と帰着、最適課税論やマンデルフレミングモデルなど、公共経済学の理解が必要
+</li>
+</ol>
+</li>
+<li style="--i:5">面接での財政分野の基礎的理解の必要性
+<ol class="bullets lv1">
+<li style="--i:6">財政制度を知識にとどめず、基礎理解を踏まえた貢献を考える重要性
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s25_01.webp" alt="" style="left:86.20%;top:5.00%;width:11.14%;height:21.41%;">
+<div class="slide-foot"><span></span><span class="page-no">25</span></div>
+<audio class="narration" preload="none" src="audio/s25.mp3"></audio>
+</section>
+<section class="slide" data-index="25" style="--fp:2.5;--f0:3.33;--f1:2.5;--f2:1.95;--f3:1.95;--lh:1.65;--title-y:13.6;--body-top:19.0">
+<header class="slide-head">
+<h1>教養教育・主権者教育としての視点</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">現実の統治を理論と実態の両面で理解
+<ol class="bullets lv1">
+<li style="--i:1">直接得今日のある経済問題を使った社会統治の実態理解
+</li>
+<li style="--i:2">論理的主張と感情的主張の混在と客観的評価の重要性
+</li>
+</ol>
+</li>
+<li style="--i:3">統治者としての視点、被支配者としての視点の両立
+<ol class="bullets lv1">
+<li style="--i:4">将来も含めた統治者という異なる視点理解と被支配者の視点の往復
+</li>
+<li style="--i:5">統治の困難性と様々な工夫と限界、被支配者の統治協力の必要性
+</li>
+</ol>
+</li>
+<li style="--i:6">歪んだナラティブを自分で修正できる能力の研鑽
+<ol class="bullets lv1">
+<li style="--i:7">プロパガンダに扇動されない論理性を担保したナラティブの識見の研鑽
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s26_01.webp" alt="" style="left:79.70%;top:6.56%;width:16.89%;height:24.50%;">
+<div class="slide-foot"><span></span><span class="page-no">26</span></div>
+<audio class="narration" preload="none" src="audio/s26.mp3"></audio>
+</section>
+<section class="slide" data-index="26" style="--fp:2.35;--f0:3.13;--f1:2.35;--f2:1.83;--f3:1.95;--lh:1.82;--title-y:13.6;--body-top:19.0">
+<header class="slide-head">
+<h1>財政学の学修のポイント</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">広範かつ大量な情報が提供されますが、覚えようとしないこと
+<ol class="bullets lv1">
+<li style="--i:1">財政は森羅万象に関わる活動なので、情報量は膨大です
+</li>
+</ol>
+</li>
+<li style="--i:2">背景にある基本的な考え方や様式を理解しようとしてください
+<ol class="bullets lv1">
+<li style="--i:3">細かなテーマであっても、財政がとらえる視点は基本的に変わりません
+</li>
+<li style="--i:4">基本的視座の醸成というのは、どの学問でも一般的で不可欠
+</li>
+</ol>
+</li>
+<li style="--i:5">統治するために必要な制度的担保、運用面の思想が重要
+<ol class="bullets lv1">
+<li style="--i:6">統治の失敗が最悪の事態、統治の改善による社会幸福の増進を目指す
+</li>
+<li style="--i:7">現代の自由民主主義と資本主義の分裂(スキゾ)をどう解消するかが課題
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s27_01.webp" alt="" style="left:84.40%;top:5.17%;width:9.38%;height:16.67%;">
+<div class="slide-foot"><span></span><span class="page-no">27</span></div>
+<audio class="narration" preload="none" src="audio/s27.mp3"></audio>
+</section>
+<section class="slide" data-index="27" style="--fp:2.5;--f0:2.34;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.3;--title-y:14.2;--body-top:23.0">
+<header class="slide-head">
+<h1>考察：共同体内の財政活動の役割について</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<p class="body-p" style="--i:0">【オンデマンド回のため、実際の議論は行いません】</p>
+<p class="body-p" style="--i:1">共同体内の活動の一部である財政活動の関係性を考えてみましょう。</p>
+<p class="body-p" style="--i:2;font-size:calc(3.47 * var(--fs, 1) * 1cqw)"><strong>　</strong></p>
+<ol class="bullets lv0">
+<li style="--i:3"><br><strong>　</strong><br><strong>　</strong><br><strong>　</strong><br><strong>　</strong><br><strong>　</strong>
+</li>
+</ol>
+<p class="body-p" style="--i:4;font-size:calc(1.94 * var(--fs, 1) * 1cqw)">発言得点の申請は、<a href="https://forms.gle/iTPvGSz4dniWGbZ27" target="_blank" rel="noopener">こちら</a>か授業中掲示のQRコードで。</p>
+<p class="body-p" style="--i:5;font-size:calc(1.94 * var(--fs, 1) * 1cqw)">※ 授業内の発言が認められていないのに申請をすると、</p>
+<p class="body-p" style="--i:6;font-size:calc(1.94 * var(--fs, 1) * 1cqw)">　　<u><strong><span class="red">授業妨害としてマイナス３０点</span></strong></u>される可能性があります。</p>
+</div>
+</div>
+<img class="deco" src="img/s28_01.webp" alt="" style="left:80.89%;top:58.23%;width:15.70%;height:33.12%;">
+<div class="slide-foot"><span></span><span class="page-no">28</span></div>
+<audio class="narration" preload="none" src="audio/s28.mp3"></audio>
+</section>
+<section class="slide" data-index="28" style="--fp:2.5;--f0:2.8;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.5;--title-y:14.2;--body-top:28.0">
+<header class="slide-head">
+<h1>事後課題：経済統治を通じて学びたいこと</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<p class="body-p" style="--i:0">この講義全体で学ぶ経済統治を通じて、自分自身の社会への理解がどう向上できると期待しますか？法学、政治学、行政学、商学の観点から自分の考えを１つあげ、その理由を合わせて述べててください。</p>
+<p class="body-p" style="--i:1;font-size:calc(3.33 * var(--fs, 1) * 1cqw)"><strong>　</strong></p>
+<ol class="bullets lv0">
+<li class="blank" style="--i:2">
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s29_01.webp" alt="" style="left:68.69%;top:55.93%;width:22.30%;height:36.72%;">
+<div class="slide-foot"><span></span><span class="page-no">29</span></div>
+<audio class="narration" preload="none" src="audio/s29.mp3"></audio>
+<audio class="narration is-closing" preload="none" src="audio/close.mp3"></audio>
+</section>
+      <div class="hint" id="hint">← → で移動　F で全画面</div>
+    </div>
+  </div>
+  <div class="chrome">
+    <a class="back" href="../index.html">一覧</a>
+    <button type="button" id="prevBtn" aria-label="前のスライド">前</button>
+    <div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
+    <div class="counter" id="counter">1 / 29</div>
+    <button type="button" id="audioBtn" aria-pressed="false">音声オフ</button>
+    <button type="button" id="nextBtn" aria-label="次のスライド">次</button>
+  </div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const total = slides.length;
+      const counter = document.getElementById("counter");
+      const progressBar = document.getElementById("progressBar");
+      const audioBtn = document.getElementById("audioBtn");
+      let index = 0;
+      let audioOn = false;
+
+      /* frames:begin */
+      // 図解のコマ。頁ごとに、今どのコマを見せているかと、自動で進めるための状態を持つ
+      const frameSets = new Map();
+      slides.forEach(function (slide) {
+        const box = slide.querySelector(".frames");
+        if (!box) return;
+        const images = Array.from(box.querySelectorAll(".frame"));
+        const set = {
+          at: 0,
+          last: images.length - 1,
+          audios: Array.from(box.querySelectorAll(".frame-audio")),
+          run: 0,        // 再生を始めるか止めるたびに増やし、前の再生の続きが動かないようにする
+          timer: 0,
+          lead: false,   // 図解の前の台本を読んでいる間
+          finished: false,
+        };
+        set.show = function (at) {
+          set.at = at;
+          set.finished = false;
+          images.forEach(function (image, number) { image.classList.toggle("is-on", number === at); });
+          box.querySelector(".frame-no").textContent = images.length > 1 ? (at + 1) + " / " + images.length : "";
+        };
+        set.halt = function () {
+          set.run += 1;
+          set.lead = false;
+          window.clearTimeout(set.timer);
+        };
+        box.addEventListener("click", function () { stepFrame(1); });
+        frameSets.set(slide, set);
+      });
+
+      // 台本の音声、コマごとの音声、終わりのチャイムの順に再生し、コマを自動で進める
+      function playFrames(slide, skipLead) {
+        const set = frameSets.get(slide);
+        set.halt();
+        const run = set.run;
+        const lead = skipLead ? [] : Array.from(slide.querySelectorAll("audio.narration:not(.is-closing)"));
+        const closing = Array.from(slide.querySelectorAll("audio.is-closing"));
+        const play = function (track, next) {
+          track.onended = function () { if (set.run === run) next(); };
+          const playing = track.play();
+          if (playing && playing.catch) playing.catch(function () {});
+        };
+        const playList = function (list, next) {
+          if (!list.length) { next(); return; }
+          play(list[0], function () { playList(list.slice(1), next); });
+        };
+        const playFrame = function () {
+          set.lead = false;
+          const audio = set.audios[set.at];
+          play(audio, function () {
+            set.timer = window.setTimeout(function () {
+              if (set.run !== run) return;
+              if (set.at < set.last) { set.show(set.at + 1); playFrame(); return; }
+              set.finished = true;
+              playList(closing, function () {});
+            }, parseFloat(audio.dataset.pause) * 1000);
+          });
+        };
+        if (set.finished) set.show(0);
+        set.lead = lead.length > 0;
+        playList(lead, playFrame);
+      }
+
+      // コマを1つ進める・戻す。これ以上動かせないときは false を返し、頁の移動に任せる
+      function stepFrame(delta) {
+        const slide = slides[index];
+        const set = frameSets.get(slide);
+        if (!set) return false;
+        const skipping = set.lead && delta > 0;  // 台本の途中で進めたら、最初のコマの説明へ移る
+        const at = skipping ? set.at : set.at + delta;
+        if (at < 0 || at > set.last) return false;
+        pauseMedia(slide);
+        set.show(at);
+        hideHint();
+        if (audioOn) playFrames(slide, true);
+        return true;
+      }
+
+      /* frames:end */
+      // 表が元の枠より高くなるときは、文字を少しずつ縮める
+      function fitTable(box) {
+        let scale = 1;
+        box.style.setProperty("--ts", 1);
+        while (box.firstElementChild.offsetHeight > box.clientHeight + 2 && scale > 0.6) {
+          scale -= 0.02;
+          box.style.setProperty("--ts", scale.toFixed(2));
+        }
+      }
+
+      // 頁内スクロールを出さないための調整。行間、文字の順に、収まるところまでだけ縮める。
+      function fitSlide(slide) {
+        const title = slide.querySelector(".slide-head h1");
+        const main = slide.querySelector(".slide-main");
+        const body = main && main.querySelector(".content-col");
+
+        if (title) {
+          const oneLine = function () {
+            return title.offsetHeight < parseFloat(getComputedStyle(title).fontSize) * 1.25 * 1.5;
+          };
+          let scale = 1;
+          while (!oneLine() && scale > 0.8) {
+            scale -= 0.04;
+            slide.style.setProperty("--hs", scale.toFixed(2));
+          }
+          if (!oneLine()) slide.style.removeProperty("--hs");
+        }
+        slide.querySelectorAll(".table-box").forEach(fitTable);
+        if (!body) return;
+
+        // 2回目以降も元の行間から調整し直せるように、最初の値を控えておく
+        if (!slide.dataset.line) slide.dataset.line = slide.style.getPropertyValue("--lh") || "1.36";
+        const baseLine = parseFloat(slide.dataset.line);
+        const apply = function (line, scale) {
+          slide.style.setProperty("--lh", line.toFixed(2));
+          slide.style.setProperty("--fs", scale.toFixed(2));
+        };
+        const overflows = function () {
+          return main.scrollHeight > main.clientHeight + 1;
+        };
+        const images = Array.from(slide.querySelectorAll("img.deco"));
+        const covered = function () {
+          if (!images.length) return false;
+          const range = document.createRange();
+          range.selectNodeContents(body);
+          const boxes = images.map(function (image) { return image.getBoundingClientRect(); });
+          return Array.from(range.getClientRects()).some(function (text) {
+            // 要素の枠ではなく、文字の行だけを見る
+            if (text.height > main.clientHeight * 0.16) return false;
+            return boxes.some(function (box) {
+              const dx = Math.min(box.right, text.right) - Math.max(box.left, text.left);
+              const dy = Math.min(box.bottom, text.bottom) - Math.max(box.top, text.top);
+              return dx > box.width * 0.08 && dy > text.height * 0.25;
+            });
+          });
+        };
+        // steps を順に試し、条件が消えた最初の値を使う
+        const settle = function (problem, line, scale, floor) {
+          const start = [line, scale];
+          while (problem()) {
+            if (line > 1.24) line -= 0.04;
+            else scale -= 0.02;
+            if (scale < floor) { apply(start[0], start[1]); return null; }
+            apply(line, scale);
+          }
+          return [line, scale];
+        };
+
+        slide.style.setProperty("--shift", 0);
+        apply(baseLine, 1);
+        const fitted = settle(overflows, baseLine, 1, 0.55) || [baseLine, 1];
+        // 飾り画像が文字に掛かる頁は、本文を少し下げるか、少し縮めれば離れる場合だけ動かす
+        for (let shift = 0; shift <= 5; shift += 1) {
+          slide.style.setProperty("--shift", shift);
+          if (overflows()) break;
+          if (!covered()) return;
+        }
+        slide.style.setProperty("--shift", 0);
+        settle(covered, fitted[0], fitted[1], Math.max(0.55, fitted[1] - 0.12));
+      }
+
+      // data-playlist のある動画は、同じ枠の中で順に再生し、最後まで流れたら最初に戻す
+      document.querySelectorAll("video[data-playlist]").forEach(function (video) {
+        const list = JSON.parse(video.dataset.playlist);
+        let position = 0;
+        video.rewindList = function () {
+          if (position === 0) return;
+          position = 0;
+          video.src = list[0];
+        };
+        video.addEventListener("ended", function (event) {
+          if (position + 1 >= list.length) { video.rewindList(); return; }
+          position += 1;
+          video.src = list[position];
+          video.play().catch(function () {});
+          // 次があるうちは「終わった」ことにしない（終わりのチャイムなどへ進ませない）
+          event.stopImmediatePropagation();
+        });
+      });
+
+      function pauseMedia(slide) {
+        /* frames:begin */
+        if (frameSets.has(slide)) frameSets.get(slide).halt();
+        slide.querySelectorAll(".frame-audio").forEach(function (el) { el.pause(); if (el.currentTime) el.currentTime = 0; });
+        /* frames:end */
+        slide.querySelectorAll("video, audio").forEach(function (el) {
+          el.pause();
+          if (el.classList.contains("narration")) el.currentTime = 0;
+          if (el.rewindList) el.rewindList();
+        });
+      }
+
+      function playNarration(slide) {
+        if (!audioOn) return;
+        /* frames:begin */
+        if (frameSets.has(slide)) { playFrames(slide); return; }
+        /* frames:end */
+        // 台本の音声、同じ頁の動画、終わりのチャイムの順に再生する
+        const pick = function (selector) { return Array.from(slide.querySelectorAll(selector)); };
+        const tracks = pick("audio.narration:not(.is-closing)")
+          .concat(pick(".media-col video"), pick("audio.is-closing"));
+        let cursor = 0;
+        function playNext() {
+          if (!audioOn || cursor >= tracks.length) return;
+          const track = tracks[cursor];
+          cursor += 1;
+          track.onended = playNext;
+          const playing = track.play();
+          if (playing && playing.catch) playing.catch(function () {});
+        }
+        playNext();
+      }
+
+      function setAudioOn(next) {
+        audioOn = next;
+        audioBtn.setAttribute("aria-pressed", audioOn ? "true" : "false");
+        audioBtn.textContent = audioOn ? "音声オン" : "音声オフ";
+        const current = slides[index];
+        if (!current) return;
+        if (audioOn) playNarration(current);
+        else pauseMedia(current);
+      }
+
+      function hideHint() {
+        document.getElementById("hint").classList.add("is-hidden");
+      }
+
+      function show(next) {
+        if (next < 0 || next >= total || next === index) return;
+        const current = slides[index];
+        pauseMedia(current);
+        current.classList.add("is-leaving");
+        current.classList.remove("is-active");
+        slides[next].classList.remove("is-leaving");
+        /* frames:begin */
+        // 次の頁から戻ったときは最後のコマ、それ以外は最初のコマから
+        if (frameSets.has(slides[next])) {
+          const set = frameSets.get(slides[next]);
+          set.show(next === index - 1 && !audioOn ? set.last : 0);
+        }
+        /* frames:end */
+        hideHint();
+        slides[next].classList.add("is-active");
+        index = next;
+        counter.textContent = (index + 1) + " / " + total;
+        progressBar.style.width = (((index + 1) / total) * 100) + "%";
+        try { history.replaceState(null, "", "#" + (index + 1)); } catch (error) {}
+        playNarration(slides[index]);
+        window.setTimeout(function () {
+          current.classList.remove("is-leaving");
+        }, 450);
+      }
+
+      /* frames:begin */
+      [["prevBtn", -1], ["nextBtn", 1]].forEach(function (item) {
+        document.getElementById(item[0]).addEventListener("click", function (event) {
+          if (stepFrame(item[1])) event.stopImmediatePropagation();
+        });
+      });
+      /* frames:end */
+      document.getElementById("prevBtn").addEventListener("click", function () { show(index - 1); });
+      document.getElementById("nextBtn").addEventListener("click", function () { show(index + 1); });
+      audioBtn.addEventListener("click", function () { setAudioOn(!audioOn); });
+
+      document.addEventListener("keydown", function (event) {
+        const tag = (event.target && event.target.tagName) || "";
+        if (tag === "INPUT" || tag === "TEXTAREA") return;
+        /* frames:begin */
+        const delta = { ArrowRight: 1, PageDown: 1, " ": 1, ArrowLeft: -1, PageUp: -1 }[event.key];
+        if (delta && stepFrame(delta)) { event.preventDefault(); return; }
+        /* frames:end */
+        if (event.key === "ArrowRight" || event.key === "PageDown" || event.key === " ") {
+          event.preventDefault();
+          show(index + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          show(index - 1);
+        } else if (event.key === "Home") {
+          event.preventDefault();
+          show(0);
+        } else if (event.key === "End") {
+          event.preventDefault();
+          show(total - 1);
+        } else if (event.key === "f" || event.key === "F") {
+          if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(function () {});
+          } else {
+            document.exitFullscreen().catch(function () {});
+          }
+        }
+      });
+
+      const capture = new URLSearchParams(location.search).get("capture");
+      if (capture) {
+        document.body.classList.add("is-capture");
+        const layer = new URLSearchParams(location.search).get("layer");
+        if (layer) document.body.classList.add("is-layer-" + layer);
+        index = Math.min(total - 1, Math.max(0, (parseInt(capture, 10) || 1) - 1));
+        // PDF や動画に、再生ボタンが写り込まないようにする
+        document.querySelectorAll("video").forEach(function (video) { video.controls = false; });
+      } else {
+        // 再読み込みしても、見ていた頁に戻る
+        const saved = parseInt(location.hash.slice(1), 10);
+        if (saved >= 1 && saved <= total) index = saved - 1;
+        window.setTimeout(hideHint, 5000);
+      }
+      slides.forEach(fitSlide);
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(function () { slides.forEach(fitSlide); });
+      }
+      slides.forEach(function (slide, slideIndex) {
+        slide.classList.toggle("is-active", slideIndex === index);
+      });
+      if (counter) counter.textContent = (index + 1) + " / " + total;
+      progressBar.style.width = (total ? (((index + 1) / total) * 100) : 0) + "%";
+    })();
+  </script>
+  <p class="below"><span class="turn">横向きにすると大きく見えます。</span><a href="1-01.pdf">配布用PDF</a><a href="../index.html#credit">出典</a></p>
+  <script src="../public.js"></script>
+</body>
+</html>

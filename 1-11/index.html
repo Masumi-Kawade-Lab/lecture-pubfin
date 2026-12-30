@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>財政Ⅰ 第１１講 地方財政の構造 地方交付税</title>
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="../public.css">
+  <style>
+    :root {
+      --paper: #f6f3ec;
+      --paper-deep: #efeae0;
+      --ink: #1c2830;
+      --ink-soft: #3d4c56;
+      --muted: #6b7780;
+      --line: #d9d1c3;
+      --accent: #2c5f66;
+      --accent-soft: #d7e6e4;
+      --gold: #a7844a;
+      --red: #c8201c;
+      --blue: #1f4fc4;
+      --shadow: 0 24px 60px rgba(12, 18, 22, 0.28);
+      --stage: #141b1f;
+      --radius: 18px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--stage);
+      color: var(--ink);
+      font-family: "Yu Gothic Medium", "Yu Gothic", "YuGothic", "Hiragino Sans", "Meiryo", sans-serif;
+      font-weight: 500;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 12px;
+      overflow: hidden;
+    }
+
+    .viewport {
+      width: min(100%, calc((100dvh - 72px) * 16 / 9));
+      max-height: calc(100dvh - 72px);
+      aspect-ratio: 16 / 9;
+      position: relative;
+    }
+
+    .deck {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      background: var(--paper);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    /* 文字も余白もスライドの幅に対する割合（cqw）で決める。画面の大きさが変わっても比率は同じ。
+       cqw は余白を除いた幅で計算されるので、.slide 自体には padding を付けない。
+       --f0 などは元の PowerPoint の文字サイズ、--fs と --lh は下の fitSlide() が調整する。 */
+    .slide {
+      container-type: size;
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--paper);
+      opacity: 0;
+      transform: translateX(28px);
+      pointer-events: none;
+      transition: opacity 0.45s var(--ease), transform 0.45s var(--ease);
+    }
+
+    .slide.is-active {
+      opacity: 1;
+      transform: none;
+      pointer-events: auto;
+      z-index: 2;
+    }
+
+    .slide.is-leaving {
+      opacity: 0;
+      transform: translateX(-22px);
+    }
+
+    .slide-kicker {
+      margin: 0 0 0.3em;
+      color: var(--accent);
+      letter-spacing: 0.16em;
+      font-size: 2cqw;
+      font-weight: 700;
+    }
+
+    .slide h1 {
+      margin: 0;
+      font-family: "Yu Mincho Demibold", "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "MS PMincho", serif;
+      font-weight: 600;
+      font-size: calc(var(--hf, 3.7) * var(--hs, 1) * 1cqw);
+      line-height: 1.25;
+      color: var(--ink);
+      letter-spacing: 0.02em;
+      word-break: auto-phrase;
+    }
+
+    .slide-rule {
+      width: 5.4cqw;
+      height: 0.22cqw;
+      margin: 0.5cqw 0 0;
+      background: linear-gradient(90deg, var(--gold), transparent);
+      border: 0;
+    }
+
+    /* 題名の高さと本文の始まりは、元のスライドの位置に合わせる */
+    .slide-head {
+      flex: none;
+      min-height: calc(var(--body-top, 22) * 1cqh);
+      padding-top: max(2.4cqh, calc(var(--title-y, 14.3) * 1cqh - var(--hf, 3.7) * 0.65cqw));
+      padding-bottom: 1cqh;
+    }
+
+    .slide-head, .slide-main {
+      margin-left: 4.4%;
+      margin-right: 3.8%;
+    }
+
+    .slide-main {
+      flex: 1;
+      min-height: 0;
+      padding-top: calc(var(--shift, 0) * 1cqh);
+      margin-bottom: 6cqh;
+    }
+
+    /* 小さな題名を図の端に重ねてある頁では、題名を図の上に出す */
+    .slide.small-title .slide-head { position: relative; z-index: 4; pointer-events: none; }
+
+    .slide.media-side .slide-head,
+    .slide.media-side .slide-main { margin-right: var(--text-right, 52%); }
+
+    .slide.media-below .slide-main { margin-bottom: calc((100 - var(--media-top)) * 1cqh + 1cqh); }
+
+    .slide .deco {
+      position: absolute;
+      object-fit: contain;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .slide .deco.is-flipped { scale: -1 1; }
+
+    .slide .deco.is-soft {
+      mask-image:
+        linear-gradient(to right, transparent, #000 var(--soft), #000 calc(100% - var(--soft)), transparent),
+        linear-gradient(to bottom, transparent, #000 var(--soft), #000 calc(100% - var(--soft)), transparent);
+      mask-composite: intersect;
+    }
+
+    .slide .deco-label {
+      position: absolute;
+      z-index: 4;
+      translate: -50% -50%;
+      font-size: calc(var(--f, 1) * 1.15cqw);
+      font-weight: 700;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .body-p, .bullets li {
+      color: var(--ink);
+      line-height: var(--lh, 1.36);
+      line-break: strict;
+      overflow-wrap: anywhere;
+    }
+
+    .body-p {
+      margin: 0 0 0.12em;
+      font-size: calc(var(--fp) * var(--fs, 1) * 1cqw);
+      white-space: pre-wrap;
+    }
+
+    .bullets {
+      margin: 0;
+      padding-left: calc(var(--f0) * var(--fs, 1) * 1.35cqw);
+    }
+
+    .bullets.lv1 { padding-left: calc(var(--f1) * var(--fs, 1) * 1.5cqw); }
+    .bullets.lv2 { padding-left: calc(var(--f2) * var(--fs, 1) * 1.8cqw); }
+    .bullets.lv3 { padding-left: calc(var(--f3) * var(--fs, 1) * 1.6cqw); }
+
+    .bullets li { margin: 0; }
+    .bullets.lv0 > li { font-size: calc(var(--f0) * var(--fs, 1) * 1cqw); }
+    .bullets.lv1 > li { font-size: calc(var(--f1) * var(--fs, 1) * 1cqw); }
+    .bullets.lv2 > li { font-size: calc(var(--f2) * var(--fs, 1) * 1cqw); }
+    .bullets.lv3 > li { font-size: calc(var(--f3) * var(--fs, 1) * 1cqw); }
+    .bullets.lv0 > li + li { margin-top: 0.14em; }
+    .body-p + .bullets, .bullets + .body-p { margin-top: calc(var(--fp) * var(--fs, 1) * 0.3cqw); }
+
+    /* 表。元のスライドの位置と列の幅に合わせ、入りきらないときは fitTable() が文字を縮める */
+    .table-box {
+      position: absolute;
+      z-index: 2;
+      font-size: calc(var(--f, 1.6) * var(--ts, 1) * 1cqw);
+    }
+
+    .table-flow {
+      margin: 0.6cqw 0;
+      font-size: calc(var(--fp) * var(--fs, 1) * 0.8cqw);
+    }
+
+    .slide table {
+      width: 100%;
+      border-collapse: collapse;
+      background: rgba(255, 255, 255, 0.6);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.25;
+    }
+
+    .table-box table { height: 100%; }
+    .slide :is(th, td) { padding: 0.1em 0.4em; border: 1px solid #b9b2a4; text-align: left; font-weight: 500; }
+    .slide th { background: var(--accent-soft); font-weight: 700; }
+    .slide :is(th, td).center { text-align: center; }
+    .slide :is(th, td).right { text-align: right; }
+
+    /* 番号だけの行（学生の考えを書き込む欄） */
+    .bullets li.blank { min-height: 1.75em; }
+
+    ol.bullets.lv0 { list-style-type: decimal; }
+    ol.bullets.lv1 { list-style-type: lower-alpha; }
+    ol.bullets.lv2 { list-style-type: lower-roman; }
+    ol.bullets.lv3 { list-style-type: decimal; }
+
+    .bullets > li::marker { color: var(--accent); }
+
+    .red { color: var(--red); }
+    .blue { color: var(--blue); }
+    a .red, a .blue { color: inherit; }
+
+    /* 数式画像は文字と同じ行に置き、文字の大きさに合わせて伸び縮みさせる */
+    .formula {
+      display: inline-block;
+      width: auto;
+      margin: -0.25em 0.2em;
+      vertical-align: middle;
+    }
+
+    .flow {
+      list-style: none;
+      display: flex;
+      align-items: stretch;
+      gap: 0;
+      margin: 0.9cqw 0 1.2cqw;
+      padding: 0;
+    }
+
+    .flow-step {
+      flex: 1 1 0;
+      min-width: 0;
+      margin-left: -1cqw;
+      padding: 1.5cqw 1.6cqw 1.5cqw 2.4cqw;
+      background: var(--accent-soft);
+      color: var(--ink);
+      text-align: center;
+      clip-path: polygon(0 0, calc(100% - 1.8cqw) 0, 100% 50%, calc(100% - 1.8cqw) 100%, 0 100%, 1.8cqw 50%);
+    }
+
+    .flow-step:first-child {
+      margin-left: 0;
+      padding-left: 1cqw;
+      clip-path: polygon(0 0, calc(100% - 1.8cqw) 0, 100% 50%, calc(100% - 1.8cqw) 100%, 0 100%);
+    }
+
+    .flow-step:nth-child(even) { background: #e7efe4; }
+
+    .flow-title {
+      display: block;
+      font-weight: 700;
+      font-size: 1.85cqw;
+      line-height: 1.3;
+    }
+
+    .flow-time {
+      display: block;
+      margin-top: 0.18em;
+      color: var(--accent);
+      font-size: 1.85cqw;
+      font-weight: 700;
+    }
+
+    .media-col {
+      display: flex;
+      flex-direction: column;
+      gap: 1cqw;
+    }
+
+    .slide:not(.slide--title) .media-col {
+      position: absolute;
+      z-index: 2;
+    }
+
+    .media-col img, .media-col video {
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+      object-fit: contain;
+      border-radius: 0.6cqw;
+      background: #fff;
+      box-shadow: 0 0.5cqw 1.2cqw rgba(28, 40, 48, 0.08);
+    }
+
+    /* frames:begin */
+    /* 図解のコマ。同じ枠に重ね、is-on の1枚だけを見せる */
+    .frames {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      border-radius: 0.6cqw;
+      background: #fff;
+      box-shadow: 0 0.5cqw 1.2cqw rgba(28, 40, 48, 0.08);
+      cursor: pointer;
+    }
+
+    .media-col .frame {
+      position: absolute;
+      inset: 0;
+      height: 100%;
+      border-radius: inherit;
+      box-shadow: none;
+      visibility: hidden;
+    }
+
+    .media-col .frame.is-on { visibility: inherit; }
+
+    .frame-no {
+      position: absolute;
+      top: 100%;
+      right: 0;
+      margin-top: 0.3cqw;
+      color: var(--muted);
+      font-size: 1.1cqw;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    body.is-capture .frame-no { display: none; }
+
+    @media print { .frame-no { display: none; } }
+
+    /* frames:end */
+    .narration { display: none; }
+
+    .slide-foot {
+      position: absolute;
+      left: 4.4%;
+      right: 4.4%;
+      bottom: 1.6cqh;
+      display: flex;
+      justify-content: space-between;
+      gap: 2cqw;
+      color: var(--muted);
+      font-size: 1.35cqw;
+      line-height: 1.3;
+    }
+
+    .slide.media-side .slide-foot { right: var(--text-right, 52%); }
+
+    .slide--title {
+      justify-content: center;
+      text-align: center;
+      background:
+        radial-gradient(circle at 12% 18%, rgba(44, 95, 102, 0.08), transparent 32%),
+        radial-gradient(circle at 88% 82%, rgba(167, 132, 74, 0.10), transparent 28%),
+        var(--paper);
+    }
+
+    .slide--title h1 { font-size: 6cqw; }
+
+    .slide--title .slide-rule { margin: 0.8cqw auto; }
+
+    .slide--title .subtitle {
+      margin: 0.4em 0 0;
+      font-size: 2.9cqw;
+      line-height: 1.4;
+      color: var(--ink-soft);
+      word-break: auto-phrase;
+    }
+
+    .slide--title .meta {
+      margin: 0.7em 0 0;
+      color: var(--ink-soft);
+      font-size: 2.1cqw;
+    }
+
+    .slide--title .media-col {
+      margin-top: 2cqw;
+      flex-direction: row;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .slide--title .media-col img {
+      flex: none;
+      width: auto;
+      max-width: 22%;
+      height: 19cqh;
+      box-shadow: none;
+      background: transparent;
+    }
+
+    .slide.is-active h1,
+    .slide.is-active .slide-kicker,
+    .slide.is-active .subtitle,
+    .slide.is-active .meta,
+    .slide.is-active .slide-rule {
+      animation: rise 0.55s var(--ease) both;
+    }
+
+    .slide.is-active .slide-kicker { animation-delay: 0.04s; }
+    .slide.is-active h1 { animation-delay: 0.10s; }
+    .slide.is-active .slide-rule { animation-delay: 0.18s; }
+    .slide.is-active .subtitle,
+    .slide.is-active .meta { animation-delay: 0.22s; }
+
+    .slide.is-active .body-p,
+    .slide.is-active .bullets li,
+    .slide.is-active .media-col > *,
+    .slide.is-active .deco,
+    .slide.is-active .deco-label,
+    .slide.is-active .table-box,
+    .slide.is-active .flow-step {
+      animation: rise 0.5s var(--ease) both;
+      animation-delay: calc(0.18s + var(--i, 0) * 0.07s);
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    .chrome {
+      width: min(100%, calc((100dvh - 72px) * 16 / 9));
+      height: 44px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 4px;
+      z-index: 5;
+    }
+
+    .chrome button {
+      appearance: none;
+      border: 1px solid #4d5c64;
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--ink);
+      border-radius: 999px;
+      min-width: 42px;
+      height: 36px;
+      padding: 0 12px;
+      cursor: pointer;
+      font: inherit;
+    }
+
+    .chrome button:hover { background: #fff; }
+
+    .progress {
+      flex: 1;
+      height: 4px;
+      background: #314047;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress > span {
+      display: block;
+      height: 100%;
+      width: 0;
+      background: var(--accent);
+      transition: width 0.35s var(--ease);
+    }
+
+    .counter {
+      min-width: 64px;
+      text-align: right;
+      color: #d5ddd8;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hint {
+      position: absolute;
+      top: 12px;
+      right: 16px;
+      color: var(--muted);
+      font-size: 12px;
+      z-index: 5;
+      transition: opacity 0.6s;
+    }
+
+    .hint.is-hidden { opacity: 0; }
+
+    .tts-script { display: none !important; }
+
+    a { color: var(--accent); }
+
+    @media (max-width: 800px) {
+      .hint { display: none; }
+    }
+
+    /* ブラウザの印刷で、全頁を1頁1枚で出す */
+    @media print {
+      @page { size: 13.333in 7.5in; margin: 0; }
+      html, body { display: block; height: auto; padding: 0; overflow: visible; background: none; }
+      .viewport, .deck { width: auto; height: auto; max-height: none; aspect-ratio: auto; overflow: visible; }
+      .deck { border-radius: 0; box-shadow: none; }
+      .chrome, .hint { display: none; }
+      .slide, .slide.is-active {
+        position: relative;
+        inset: auto;
+        width: 13.333in;
+        height: 7.5in;
+        opacity: 1;
+        transform: none;
+        break-after: page;
+        break-inside: avoid;
+        overflow: hidden;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+      }
+      .slide * { animation: none !important; transition: none !important; }
+    }
+
+    body.is-capture {
+      padding: 0;
+      background: var(--paper);
+    }
+
+    body.is-capture .chrome,
+    body.is-capture .hint { display: none; }
+
+    body.is-capture .viewport {
+      width: 1920px;
+      height: 1080px;
+      max-height: none;
+    }
+
+    /* MP4 では動画をこの枠に重ねるので、角を丸めない */
+    body.is-capture .slide:not(.slide--title) .media-col > * { border-radius: 0; }
+
+    body.is-capture .deck { border-radius: 0; box-shadow: none; }
+
+    body.is-capture .slide,
+    body.is-capture .slide * {
+      animation: none !important;
+      transition: none !important;
+    }
+
+    /* MP4 の出だし用に、文字を隠した画像を撮る（0: 題名も本文も隠す、1: 本文だけ隠す） */
+    body.is-layer-0 .slide :is(h1, .slide-kicker, .slide-rule),
+    body:is(.is-layer-0, .is-layer-1) .slide :is(.content-col, .subtitle, .meta, .deco, .deco-label, .table-box),
+    body:is(.is-layer-0, .is-layer-1) .slide--title .media-col { visibility: hidden; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .slide, .progress > span { transition: none; }
+      .slide.is-active h1,
+      .slide.is-active .slide-kicker,
+      .slide.is-active .subtitle,
+      .slide.is-active .meta,
+      .slide.is-active .slide-rule,
+      .slide.is-active .body-p,
+      .slide.is-active .bullets li,
+      .slide.is-active .media-col > *,
+      .slide.is-active .deco,
+      .slide.is-active .deco-label,
+      .slide.is-active .table-box,
+      .slide.is-active .flow-step { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="viewport">
+    <div class="deck" id="deck">
+<section class="slide slide--title" data-index="0" style="--fp:2.5;--f0:2.5;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.36;--title-y:33.8;--body-top:61.5">
+<p class="slide-kicker">財政学Ⅰ</p>
+<h1>第１１講</h1>
+<hr class="slide-rule">
+<p class="subtitle">地方財政の構造と地方交付税</p>
+<p class="meta">担当：川出 真清</p>
+<div class="media-col">
+<img src="img/s01_01.webp" alt="" style="--i:0">
+</div>
+<audio class="narration" preload="none" src="audio/open.mp3"></audio>
+<p class="credit">音声：VOICEVOX Nemo　イラスト：いらすとや</p>
+</section>
+<section class="slide" data-index="1" style="--fp:2.7;--f0:2.8;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.5;--title-y:15.0;--body-top:28.0">
+<header class="slide-head">
+<h1>事前課題：地方財政で思いつくこと</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<p class="body-p" style="--i:0">地方財政と聞いて思いつくことを挙げ、自分の考えを述べてください。</p>
+<p class="body-p" style="--i:1;font-size:calc(3.33 * var(--fs, 1) * 1cqw)"><strong>　</strong></p>
+<ol class="bullets lv0">
+<li class="blank" style="--i:2">
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s02_01.webp" alt="" style="left:81.21%;top:74.66%;width:13.21%;height:20.01%;">
+<div class="slide-foot"><span></span><span class="page-no">2</span></div>
+<audio class="narration" preload="none" src="audio/s02.mp3"></audio>
+</section>
+<section class="slide" data-index="2" style="--fp:2.5;--f0:2.7;--f1:2.31;--f2:1.93;--f3:1.95;--lh:1.4;--title-y:15.0;--body-top:26.6">
+<header class="slide-head">
+<h1>地方財政とは</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">地方財政とは地方公共団体(法的呼称)による財政を指す
+<ol class="bullets lv1">
+<li style="--i:1">普通地方公共団体：都道府県や市区町村のこと、一般呼称は地方自治体
+<ol class="bullets lv2">
+<li style="--i:2">地方自治法により、地方議会の運営他、予算なども定められている
+</li>
+<li style="--i:3">地方税法により、地方でかけられる税が決められている
+</li>
+<li style="--i:4">地方交付税法により中央から地方への交付金算定方法が決められ、毎年それを算出した地方財政計画が毎年作成、交付金が決まる
+</li>
+<li style="--i:5">地方財政計画は国の交付金根拠であって、地方は独自に予算を決定
+</li>
+</ol>
+</li>
+<li style="--i:6">特別地方公共団体：(東京都の)特別区、地方公共団体の組合(一部事務組合・広域連合)、財産区
+</li>
+</ol>
+</li>
+<li style="--i:7">地元の人々で予算を策定し、税を負担して運営する
+<ol class="bullets lv1">
+<li style="--i:8">「地方自治は民主主義の学校」（英：ジェームズ・ブライス）
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s03_01.webp" alt="" style="left:83.55%;top:73.36%;width:9.57%;height:18.02%;">
+<div class="slide-foot"><span></span><span class="page-no">3</span></div>
+<audio class="narration" preload="none" src="audio/s03.mp3"></audio>
+</section>
+<section class="slide" data-index="3" style="--fp:2.5;--f0:2.92;--f1:2.5;--f2:1.95;--f3:1.95;--lh:1.56;--title-y:15.0;--body-top:26.6">
+<header class="slide-head">
+<h1>日本の地方財政の歴史</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">政体書制定(1868)、廃藩置県・府県官制制定(1871)
+<ol class="bullets lv1">
+<li style="--i:1">三新法[郡区町村編制法・府県会規則・地方税規則] （1878）、区町村会法制定（1880）による地方議会の設置と地方税による地方支出の実施
+</li>
+<li style="--i:2">知事は官選、区町村長は議会推薦を内務大臣が任命
+</li>
+</ol>
+</li>
+<li style="--i:3">日本国憲法と地方自治法制定（1947）
+<ol class="bullets lv1">
+<li style="--i:4">憲法による地方自治の明記、行政責任明確化、自治体優先、能率化
+</li>
+</ol>
+</li>
+<li style="--i:5">シャウプ勧告による財源強化(1949)：民主的な地方運営の基盤
+<ol class="bullets lv1">
+<li style="--i:6">地方税を中心とした地方財源の確立、地方財政平衡交付金法(1950)
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s04_01.webp" alt="" style="left:85.17%;top:7.06%;width:4.69%;height:24.79%;">
+<div class="slide-foot"><span></span><span class="page-no">4</span></div>
+<audio class="narration" preload="none" src="audio/s04.mp3"></audio>
+</section>
+<section class="slide" data-index="4" style="--fp:1.94;--f0:2.5;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.28;--title-y:6.7;--body-top:5.9">
+<header class="slide-head">
+<h1>地方財政の経済規模</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+</div>
+<img class="deco" src="img/s05_01.webp" alt="" style="left:13.82%;top:13.83%;width:74.69%;height:80.29%;">
+<p class="content-col body-p" style="position:absolute;z-index:4;margin:0;text-align:right;right:11.50%;top:8.60%;font-size:1.94cqw">総務省「地方財政白書 2025」</p>
+<div class="slide-foot"><span></span><span class="page-no">5</span></div>
+<audio class="narration" preload="none" src="audio/s05.mp3"></audio>
+</section>
+<section class="slide" data-index="5" style="--fp:2.5;--f0:2.7;--f1:2.31;--f2:1.93;--f3:1.95;--lh:1.54;--title-y:15.0;--body-top:26.6">
+<header class="slide-head">
+<h1>地方の業務と財政構造</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">地方政府は大別して 2つの業務がある（機関委任事務から変更：2000）
+<ol class="bullets lv1">
+<li style="--i:1">自治事務：法定受託事務を除く自治体が行う事務
+<ol class="bullets lv2">
+<li style="--i:2">義務(法律・政令)：介護保険、国民健康保険、児童・老人・障害者福祉
+</li>
+<li style="--i:3">任意(条例・その他)：乳幼児医療費補助、文化ホール等の公共施設
+</li>
+</ol>
+</li>
+<li style="--i:4">法定受託事務：国や都道府県の役割を地方公共団体が受託した事務
+<ol class="bullets lv2">
+<li style="--i:5">国政選挙、旅券交付、国道管理、戸籍事務、生活保護
+</li>
+</ol>
+</li>
+<li style="--i:6">国の関与は自治事務では是正要求まで、法定受託事務は代執行まで
+</li>
+</ol>
+</li>
+<li style="--i:7;font-size:calc(2.31 * var(--fs, 1) * 1cqw)">普通会計と公営事業会計：地方財政も一般会計と特別会計で分離
+<ol class="bullets lv1">
+<li style="--i:8">公営企業会計ではない特別会計まとめたものが普通会計
+<ol class="bullets lv2">
+<li style="--i:9">特別会計で特に独立採算前提の企業会計を公営企業会計
+</li>
+</ol>
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s06_01.webp" alt="" style="left:84.35%;top:5.32%;width:11.14%;height:21.94%;">
+<div class="slide-foot"><span></span><span class="page-no">6</span></div>
+<audio class="narration" preload="none" src="audio/s06.mp3"></audio>
+</section>
+<section class="slide" data-index="6" style="--fp:2.5;--f0:2.7;--f1:2.31;--f2:1.93;--f3:1.95;--lh:1.6;--title-y:15.0;--body-top:26.6">
+<header class="slide-head">
+<h1>地方経費の構造（性質別経費）</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">義務的経費(経常的経費)：給与関係費、扶助費及び地方債の公債費
+<ol class="bullets lv1">
+<li style="--i:1">生活保護をはじめ法令などで義務付けられる経費で自由にはできない
+</li>
+</ol>
+</li>
+<li style="--i:2">投資的経費：普通建設事業費、災害復旧事業費及び失業対策事業費
+<ol class="bullets lv1">
+<li style="--i:3">投資的経費はさらに3つに分類 (普通建設事業費を例)
+<ol class="bullets lv2">
+<li style="--i:4">単独事業：地方の財源で独自に行う公共事業で全体の約 5割
+</li>
+<li style="--i:5">補助事業：国から補助金を得られる公共事業で全体の約 4割
+</li>
+<li style="--i:6">国直轄事業：国の予算で行う公共事業で全体の約 1割 (国直轄事業負担金を後述)
+</li>
+</ol>
+</li>
+</ol>
+</li>
+<li style="--i:7">その他の経費：積立金、施設維持補修、補助費、企業等への貸付金等
+<ol class="bullets lv1">
+<li style="--i:8">政策自由度が高く、歳計剰余金処分による積立金なども含む
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s07_01.webp" alt="" style="left:80.31%;top:3.79%;width:15.54%;height:24.19%;">
+<div class="slide-foot"><span></span><span class="page-no">7</span></div>
+<audio class="narration" preload="none" src="audio/s07.mp3"></audio>
+</section>
+<section class="slide" data-index="7" style="--fp:2.5;--f0:2.92;--f1:2.5;--f2:1.95;--f3:1.95;--lh:1.56;--title-y:15.0;--body-top:26.6">
+<header class="slide-head">
+<h1>地方の公営事業</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">地方公営事業：各種保険事業、共済事業や地方公営企業
+<ol class="bullets lv1">
+<li style="--i:1">地方公営企業：上下水道事業、病院事業、交通事業など収益事業
+</li>
+</ol>
+</li>
+<li style="--i:2">第三セクター：国や地方公共団体（第一セクター）と民間企業（第二セクター）の共同出資で設立される事業体、地方三公社など
+<ol class="bullets lv1">
+<li style="--i:3">地方三公社：地方公共団体が全額出資した土地開発公社・地方住宅供給公社・地方道路公社
+</li>
+</ol>
+</li>
+<li style="--i:4">PPP/PFI事業：Public-Private PartnershipまたはPrivate Finance Initiativeの略語で官民連携による共同経営事業
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s08_01.webp" alt="" style="left:82.07%;top:3.46%;width:14.43%;height:24.92%;">
+<div class="slide-foot"><span></span><span class="page-no">8</span></div>
+<audio class="narration" preload="none" src="audio/s08.mp3"></audio>
+</section>
+<section class="slide" data-index="8" style="--fp:2.5;--f0:2.7;--f1:2.31;--f2:1.93;--f3:1.95;--lh:1.56;--title-y:15.0;--body-top:22.5">
+<header class="slide-head">
+<h1>地方収入の構造</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">地方税：法定税と法定外税に区分
+<ol class="bullets lv1">
+<li style="--i:1">法定普通税：住民税、事業税、軽自動車税、地方消費税、不動産取得税、たばこ税、ゴルフ場利用税、軽油引取税、自動車税、鉱区税、固定資産税
+<ol class="bullets lv2">
+<li style="--i:2">超過課税と独自減税：条例により税率や税額を法定水準以上でき、制限税率もある
+</li>
+</ol>
+</li>
+<li style="--i:3">法定外税：法定外普通税、法定外目的税
+</li>
+</ol>
+</li>
+<li style="--i:4">地方譲与税・各種交付金：国からの配慮による給付金
+</li>
+<li style="--i:5">地方交付税交付金：財政調整のための交付金
+</li>
+<li style="--i:6">借入金：年度単位の地方債、年度内の一時借入金
+</li>
+<li style="--i:7">積立金の取り崩し：財政調整基金、減債基金など
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s09_01.webp" alt="" style="left:79.66%;top:51.77%;width:15.31%;height:35.12%;">
+<div class="slide-foot"><span></span><span class="page-no">9</span></div>
+<audio class="narration" preload="none" src="audio/s09.mp3"></audio>
+</section>
+<section class="slide" data-index="9" style="--fp:2.5;--f0:2.7;--f1:2.31;--f2:1.93;--f3:1.73;--lh:1.4;--title-y:15.0;--body-top:20.7">
+<header class="slide-head">
+<h1>地方歳入出の補足</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">目的別経費：経費を事業目的毎に分類したもの
+<ol class="bullets lv1">
+<li style="--i:1">議会費、総務費、民生費、衛生費、労働費、農林水産業費、商工費、土木費、消 防費、教育費、諸支出金、公債費、災害復旧費、予備費で構成
+</li>
+</ol>
+</li>
+<li style="--i:2">一般財源における自主財源と依存財源の役割
+<ol class="bullets lv1">
+<li style="--i:3">一般財源：特定財源と違い、特定使途がなく、どの経費にも充当可能
+</li>
+<li style="--i:4">自主財源：地方税、分担金・負担金、使用料および手数料、財産収入、寄附金、繰越金など
+<ol class="bullets lv2">
+<li style="--i:5">国直轄事業負担金として、国直轄事業の道路、河川などに、原則、自主財源負担することも
+</li>
+</ol>
+</li>
+<li style="--i:6">依存財源：地方譲与税、地方交付税、国庫支出金、地方債など
+<ol class="bullets lv2">
+<li style="--i:7">補助事業は国庫支出金を受けて地方が事業主体として実施
+<ol class="bullets lv3">
+<li style="--i:8">国庫支出金：委託費、特定施策の奨励又は財政援助の補助金等
+<ol class="bullets lv3">
+<li style="--i:9">裏負担(国庫裏・補助裏) ：補助金の裏側に地方政府の自主財源や地方債の必要があるという意味
+</li>
+</ol>
+</li>
+</ol>
+</li>
+</ol>
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s10_01.webp" alt="" style="left:81.26%;top:1.99%;width:15.80%;height:28.08%;">
+<div class="slide-foot"><span></span><span class="page-no">10</span></div>
+<audio class="narration" preload="none" src="audio/s10.mp3"></audio>
+</section>
+<section class="slide" data-index="10" style="--fp:2.5;--f0:2.7;--f1:2.31;--f2:1.95;--f3:1.95;--lh:1.56;--title-y:15.0;--body-top:26.6">
+<header class="slide-head">
+<h1>地方自治の意義</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">中央政府の画一サービスの限界と情報の非対称性への効率化
+<ol class="bullets lv1">
+<li style="--i:1">オーツの分権化定理(1972)：予算移譲によって地域に合わせた支出
+</li>
+</ol>
+</li>
+<li style="--i:2">地域間競争の推進：ティブーの足による投票(1956)
+<ol class="bullets lv1">
+<li style="--i:3">誤った政策が住民の離反を促し、その離反がサービス低下の悪循環
+</li>
+</ol>
+</li>
+<li style="--i:4">中央財源依存からの脱却：自主財源による地域繁栄と効率化
+<ol class="bullets lv1">
+<li style="--i:5">多様化した社会と地元住民の選好と中央統制との軋轢
+</li>
+<li style="--i:6">地域生活の活性化と過疎解消：特色ある地域と人口集中解消
+</li>
+</ol>
+</li>
+<li style="--i:7">身近な政治から公共活動に参加する意識を醸成
+<ol class="bullets lv1">
+<li style="--i:8">自助や共助を促す身近なコミュニティの育成と連携
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s11_01.webp" alt="" style="left:80.67%;top:66.67%;width:11.97%;height:21.28%;">
+<div class="slide-foot"><span></span><span class="page-no">11</span></div>
+<audio class="narration" preload="none" src="audio/s11.mp3"></audio>
+</section>
+<section class="slide" data-index="11" style="--fp:2.5;--f0:2.7;--f1:2.31;--f2:1.95;--f3:1.95;--lh:1.56;--title-y:15.0;--body-top:26.6">
+<header class="slide-head">
+<h1>地方自治の規範</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">「地方自治の本旨」に基づいた組織や運営(憲法92条)
+<ol class="bullets lv1">
+<li style="--i:1">団体自治：国と対等な立場で、条例を制定権や課税権を持つべき
+</li>
+<li style="--i:2">住民自治：行政は住民の意思と責任の下で実施されるべき
+</li>
+</ol>
+</li>
+<li style="--i:3">地方税の五原則
+<ol class="bullets lv1">
+<li style="--i:4">応益性：受益に応じて負担をすべき
+</li>
+<li style="--i:5">普遍性：特定の地域や人が過大に負担しない普遍性を持つ
+</li>
+<li style="--i:6">安定性：景気に左右されず歳入として安定している
+</li>
+<li style="--i:7">自主性：地域の判断で税収の増減が決定可能
+</li>
+<li style="--i:8">負担分任：応益説に近いが、多くの人々が負担して自治意識を持つ
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s12_01.webp" alt="" style="left:81.43%;top:6.16%;width:13.84%;height:24.60%;">
+<div class="slide-foot"><span></span><span class="page-no">12</span></div>
+<audio class="narration" preload="none" src="audio/s12.mp3"></audio>
+</section>
+<section class="slide" data-index="12" style="--fp:2.5;--f0:2.5;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.36;--title-y:15.0;--body-top:22">
+<header class="slide-head">
+<h1>地方交付税制度の概説</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+</div>
+<img class="deco" src="img/s13_01.webp" alt="" style="left:81.54%;top:3.70%;width:13.50%;height:24.00%;">
+<div class="slide-foot"><span></span><span class="page-no">13</span></div>
+<audio class="narration" preload="none" src="audio/s13.mp3"></audio>
+</section>
+<section class="slide" data-index="13" style="--fp:2.5;--f0:2.81;--f1:2.4;--f2:2.01;--f3:1.95;--lh:1.48;--title-y:15.0;--body-top:26.6">
+<header class="slide-head">
+<h1>地方交付税の財政調整機能</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">地方交付税は財源調整機能：行政サービス水準の均等化
+<ol class="bullets lv1">
+<li style="--i:1">財政調整法(独：1923) ：課税力と財政需要の差に一般補助金
+<ol class="bullets lv2">
+<li style="--i:2">使途が決まっている補助金は特定補助金
+</li>
+</ol>
+</li>
+</ol>
+</li>
+<li style="--i:3">地方交付税は所得税国税分の33.1％、法人税の33.1 %、酒税の50%、消費税の19.5％、地方法人税の全額、折半対象財源不足が財源
+<ol class="bullets lv1">
+<li style="--i:4">調整額：各地方団体の財源不足額の合算額が普通交付税の総額を超える場合、財源不足額の合算額を普通交付税の総額にあわせる減額処理
+<ol class="bullets lv2">
+<li style="--i:5">調整額は税収状況で復活、交付税率は調整額状況に応じて変動
+</li>
+</ol>
+</li>
+<li style="--i:6">財源調整目的の普通交付税と補足不能な特別交付税(地方交付税6％)
+<ol class="bullets lv2">
+<li style="--i:7">特別交付税：災害や地方バス、地方活性化など、逆に余裕分の財源超過分を減額
+</li>
+</ol>
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s14_01.webp" alt="" style="left:82.35%;top:5.03%;width:13.94%;height:24.78%;">
+<div class="slide-foot"><span></span><span class="page-no">14</span></div>
+<audio class="narration" preload="none" src="audio/s14.mp3"></audio>
+</section>
+<section class="slide" data-index="14" style="--fp:2.44;--f0:2.34;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.3;--title-y:15.0;--body-top:23.0">
+<header class="slide-head">
+<h1>考察：中央政府だけではなぜダメか？</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<p class="body-p" style="--i:0">中央政府の出張所としての地方政府だけではなぜダメなのかについて、思いつくことを意見交換してみましょう。</p>
+<p class="body-p" style="--i:1;font-size:calc(3.47 * var(--fs, 1) * 1cqw)"><strong>　</strong></p>
+<ol class="bullets lv0">
+<li style="--i:2"><br><strong>　</strong><br><strong>　</strong><br><strong>　</strong><br><strong>　</strong><br><strong>　</strong>
+</li>
+</ol>
+<p class="body-p" style="--i:3;font-size:calc(1.94 * var(--fs, 1) * 1cqw)">発言得点の申請は、<a href="https://forms.gle/iTPvGSz4dniWGbZ27" target="_blank" rel="noopener">こちら</a>か授業中掲示のQRコードで。</p>
+<p class="body-p" style="--i:4;font-size:calc(1.94 * var(--fs, 1) * 1cqw)">※ 授業内の発言が認められていないのに申請をすると、</p>
+<p class="body-p" style="--i:5;font-size:calc(1.94 * var(--fs, 1) * 1cqw)">　　<u><strong><span class="red">授業妨害としてマイナス３０点</span></strong></u>される可能性があります</p>
+</div>
+</div>
+<img class="deco" src="img/s15_01.webp" alt="" style="left:84.04%;top:64.60%;width:12.36%;height:28.09%;">
+<div class="slide-foot"><span></span><span class="page-no">15</span></div>
+<audio class="narration" preload="none" src="audio/s15.mp3"></audio>
+</section>
+<section class="slide" data-index="15" style="--fp:2.5;--f0:2.86;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.3;--title-y:15.0;--body-top:26.6">
+<header class="slide-head">
+<h1>事後課題：個性的に生きることについて</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<p class="body-p" style="--i:0">子供時代から自分の個性的に生きた経験とその長所や短所について思いついたことを、１つずつあげ、詳しく解説してください。</p>
+<p class="body-p" style="--i:1;font-size:calc(1.94 * var(--fs, 1) * 1cqw)"><strong>　</strong></p>
+<ol class="bullets lv0">
+<li style="--i:2"><br><strong>　</strong><br><strong>　</strong><br><strong>　</strong>
+</li>
+<li class="blank" style="--i:3">
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s16_01.webp" alt="" style="left:80.81%;top:77.57%;width:14.97%;height:17.10%;">
+<div class="slide-foot"><span></span><span class="page-no">16</span></div>
+<audio class="narration" preload="none" src="audio/s16.mp3"></audio>
+<audio class="narration is-closing" preload="none" src="audio/close.mp3"></audio>
+</section>
+      <div class="hint" id="hint">← → で移動　F で全画面</div>
+    </div>
+  </div>
+  <div class="chrome">
+    <a class="back" href="../index.html">一覧</a>
+    <button type="button" id="prevBtn" aria-label="前のスライド">前</button>
+    <div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
+    <div class="counter" id="counter">1 / 16</div>
+    <button type="button" id="audioBtn" aria-pressed="false">音声オフ</button>
+    <button type="button" id="nextBtn" aria-label="次のスライド">次</button>
+  </div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const total = slides.length;
+      const counter = document.getElementById("counter");
+      const progressBar = document.getElementById("progressBar");
+      const audioBtn = document.getElementById("audioBtn");
+      let index = 0;
+      let audioOn = false;
+
+      /* frames:begin */
+      // 図解のコマ。頁ごとに、今どのコマを見せているかと、自動で進めるための状態を持つ
+      const frameSets = new Map();
+      slides.forEach(function (slide) {
+        const box = slide.querySelector(".frames");
+        if (!box) return;
+        const images = Array.from(box.querySelectorAll(".frame"));
+        const set = {
+          at: 0,
+          last: images.length - 1,
+          audios: Array.from(box.querySelectorAll(".frame-audio")),
+          run: 0,        // 再生を始めるか止めるたびに増やし、前の再生の続きが動かないようにする
+          timer: 0,
+          lead: false,   // 図解の前の台本を読んでいる間
+          finished: false,
+        };
+        set.show = function (at) {
+          set.at = at;
+          set.finished = false;
+          images.forEach(function (image, number) { image.classList.toggle("is-on", number === at); });
+          box.querySelector(".frame-no").textContent = images.length > 1 ? (at + 1) + " / " + images.length : "";
+        };
+        set.halt = function () {
+          set.run += 1;
+          set.lead = false;
+          window.clearTimeout(set.timer);
+        };
+        box.addEventListener("click", function () { stepFrame(1); });
+        frameSets.set(slide, set);
+      });
+
+      // 台本の音声、コマごとの音声、終わりのチャイムの順に再生し、コマを自動で進める
+      function playFrames(slide, skipLead) {
+        const set = frameSets.get(slide);
+        set.halt();
+        const run = set.run;
+        const lead = skipLead ? [] : Array.from(slide.querySelectorAll("audio.narration:not(.is-closing)"));
+        const closing = Array.from(slide.querySelectorAll("audio.is-closing"));
+        const play = function (track, next) {
+          track.onended = function () { if (set.run === run) next(); };
+          const playing = track.play();
+          if (playing && playing.catch) playing.catch(function () {});
+        };
+        const playList = function (list, next) {
+          if (!list.length) { next(); return; }
+          play(list[0], function () { playList(list.slice(1), next); });
+        };
+        const playFrame = function () {
+          set.lead = false;
+          const audio = set.audios[set.at];
+          play(audio, function () {
+            set.timer = window.setTimeout(function () {
+              if (set.run !== run) return;
+              if (set.at < set.last) { set.show(set.at + 1); playFrame(); return; }
+              set.finished = true;
+              playList(closing, function () {});
+            }, parseFloat(audio.dataset.pause) * 1000);
+          });
+        };
+        if (set.finished) set.show(0);
+        set.lead = lead.length > 0;
+        playList(lead, playFrame);
+      }
+
+      // コマを1つ進める・戻す。これ以上動かせないときは false を返し、頁の移動に任せる
+      function stepFrame(delta) {
+        const slide = slides[index];
+        const set = frameSets.get(slide);
+        if (!set) return false;
+        const skipping = set.lead && delta > 0;  // 台本の途中で進めたら、最初のコマの説明へ移る
+        const at = skipping ? set.at : set.at + delta;
+        if (at < 0 || at > set.last) return false;
+        pauseMedia(slide);
+        set.show(at);
+        hideHint();
+        if (audioOn) playFrames(slide, true);
+        return true;
+      }
+
+      /* frames:end */
+      // 表が元の枠より高くなるときは、文字を少しずつ縮める
+      function fitTable(box) {
+        let scale = 1;
+        box.style.setProperty("--ts", 1);
+        while (box.firstElementChild.offsetHeight > box.clientHeight + 2 && scale > 0.6) {
+          scale -= 0.02;
+          box.style.setProperty("--ts", scale.toFixed(2));
+        }
+      }
+
+      // 頁内スクロールを出さないための調整。行間、文字の順に、収まるところまでだけ縮める。
+      function fitSlide(slide) {
+        const title = slide.querySelector(".slide-head h1");
+        const main = slide.querySelector(".slide-main");
+        const body = main && main.querySelector(".content-col");
+
+        if (title) {
+          const oneLine = function () {
+            return title.offsetHeight < parseFloat(getComputedStyle(title).fontSize) * 1.25 * 1.5;
+          };
+          let scale = 1;
+          while (!oneLine() && scale > 0.8) {
+            scale -= 0.04;
+            slide.style.setProperty("--hs", scale.toFixed(2));
+          }
+          if (!oneLine()) slide.style.removeProperty("--hs");
+        }
+        slide.querySelectorAll(".table-box").forEach(fitTable);
+        if (!body) return;
+
+        // 2回目以降も元の行間から調整し直せるように、最初の値を控えておく
+        if (!slide.dataset.line) slide.dataset.line = slide.style.getPropertyValue("--lh") || "1.36";
+        const baseLine = parseFloat(slide.dataset.line);
+        const apply = function (line, scale) {
+          slide.style.setProperty("--lh", line.toFixed(2));
+          slide.style.setProperty("--fs", scale.toFixed(2));
+        };
+        const overflows = function () {
+          return main.scrollHeight > main.clientHeight + 1;
+        };
+        const images = Array.from(slide.querySelectorAll("img.deco"));
+        const covered = function () {
+          if (!images.length) return false;
+          const range = document.createRange();
+          range.selectNodeContents(body);
+          const boxes = images.map(function (image) { return image.getBoundingClientRect(); });
+          return Array.from(range.getClientRects()).some(function (text) {
+            // 要素の枠ではなく、文字の行だけを見る
+            if (text.height > main.clientHeight * 0.16) return false;
+            return boxes.some(function (box) {
+              const dx = Math.min(box.right, text.right) - Math.max(box.left, text.left);
+              const dy = Math.min(box.bottom, text.bottom) - Math.max(box.top, text.top);
+              return dx > box.width * 0.08 && dy > text.height * 0.25;
+            });
+          });
+        };
+        // steps を順に試し、条件が消えた最初の値を使う
+        const settle = function (problem, line, scale, floor) {
+          const start = [line, scale];
+          while (problem()) {
+            if (line > 1.24) line -= 0.04;
+            else scale -= 0.02;
+            if (scale < floor) { apply(start[0], start[1]); return null; }
+            apply(line, scale);
+          }
+          return [line, scale];
+        };
+
+        slide.style.setProperty("--shift", 0);
+        apply(baseLine, 1);
+        const fitted = settle(overflows, baseLine, 1, 0.55) || [baseLine, 1];
+        // 飾り画像が文字に掛かる頁は、本文を少し下げるか、少し縮めれば離れる場合だけ動かす
+        for (let shift = 0; shift <= 5; shift += 1) {
+          slide.style.setProperty("--shift", shift);
+          if (overflows()) break;
+          if (!covered()) return;
+        }
+        slide.style.setProperty("--shift", 0);
+        settle(covered, fitted[0], fitted[1], Math.max(0.55, fitted[1] - 0.12));
+      }
+
+      // data-playlist のある動画は、同じ枠の中で順に再生し、最後まで流れたら最初に戻す
+      document.querySelectorAll("video[data-playlist]").forEach(function (video) {
+        const list = JSON.parse(video.dataset.playlist);
+        let position = 0;
+        video.rewindList = function () {
+          if (position === 0) return;
+          position = 0;
+          video.src = list[0];
+        };
+        video.addEventListener("ended", function (event) {
+          if (position + 1 >= list.length) { video.rewindList(); return; }
+          position += 1;
+          video.src = list[position];
+          video.play().catch(function () {});
+          // 次があるうちは「終わった」ことにしない（終わりのチャイムなどへ進ませない）
+          event.stopImmediatePropagation();
+        });
+      });
+
+      function pauseMedia(slide) {
+        /* frames:begin */
+        if (frameSets.has(slide)) frameSets.get(slide).halt();
+        slide.querySelectorAll(".frame-audio").forEach(function (el) { el.pause(); if (el.currentTime) el.currentTime = 0; });
+        /* frames:end */
+        slide.querySelectorAll("video, audio").forEach(function (el) {
+          el.pause();
+          if (el.classList.contains("narration")) el.currentTime = 0;
+          if (el.rewindList) el.rewindList();
+        });
+      }
+
+      function playNarration(slide) {
+        if (!audioOn) return;
+        /* frames:begin */
+        if (frameSets.has(slide)) { playFrames(slide); return; }
+        /* frames:end */
+        // 台本の音声、同じ頁の動画、終わりのチャイムの順に再生する
+        const pick = function (selector) { return Array.from(slide.querySelectorAll(selector)); };
+        const tracks = pick("audio.narration:not(.is-closing)")
+          .concat(pick(".media-col video"), pick("audio.is-closing"));
+        let cursor = 0;
+        function playNext() {
+          if (!audioOn || cursor >= tracks.length) return;
+          const track = tracks[cursor];
+          cursor += 1;
+          track.onended = playNext;
+          const playing = track.play();
+          if (playing && playing.catch) playing.catch(function () {});
+        }
+        playNext();
+      }
+
+      function setAudioOn(next) {
+        audioOn = next;
+        audioBtn.setAttribute("aria-pressed", audioOn ? "true" : "false");
+        audioBtn.textContent = audioOn ? "音声オン" : "音声オフ";
+        const current = slides[index];
+        if (!current) return;
+        if (audioOn) playNarration(current);
+        else pauseMedia(current);
+      }
+
+      function hideHint() {
+        document.getElementById("hint").classList.add("is-hidden");
+      }
+
+      function show(next) {
+        if (next < 0 || next >= total || next === index) return;
+        const current = slides[index];
+        pauseMedia(current);
+        current.classList.add("is-leaving");
+        current.classList.remove("is-active");
+        slides[next].classList.remove("is-leaving");
+        /* frames:begin */
+        // 次の頁から戻ったときは最後のコマ、それ以外は最初のコマから
+        if (frameSets.has(slides[next])) {
+          const set = frameSets.get(slides[next]);
+          set.show(next === index - 1 && !audioOn ? set.last : 0);
+        }
+        /* frames:end */
+        hideHint();
+        slides[next].classList.add("is-active");
+        index = next;
+        counter.textContent = (index + 1) + " / " + total;
+        progressBar.style.width = (((index + 1) / total) * 100) + "%";
+        try { history.replaceState(null, "", "#" + (index + 1)); } catch (error) {}
+        playNarration(slides[index]);
+        window.setTimeout(function () {
+          current.classList.remove("is-leaving");
+        }, 450);
+      }
+
+      /* frames:begin */
+      [["prevBtn", -1], ["nextBtn", 1]].forEach(function (item) {
+        document.getElementById(item[0]).addEventListener("click", function (event) {
+          if (stepFrame(item[1])) event.stopImmediatePropagation();
+        });
+      });
+      /* frames:end */
+      document.getElementById("prevBtn").addEventListener("click", function () { show(index - 1); });
+      document.getElementById("nextBtn").addEventListener("click", function () { show(index + 1); });
+      audioBtn.addEventListener("click", function () { setAudioOn(!audioOn); });
+
+      document.addEventListener("keydown", function (event) {
+        const tag = (event.target && event.target.tagName) || "";
+        if (tag === "INPUT" || tag === "TEXTAREA") return;
+        /* frames:begin */
+        const delta = { ArrowRight: 1, PageDown: 1, " ": 1, ArrowLeft: -1, PageUp: -1 }[event.key];
+        if (delta && stepFrame(delta)) { event.preventDefault(); return; }
+        /* frames:end */
+        if (event.key === "ArrowRight" || event.key === "PageDown" || event.key === " ") {
+          event.preventDefault();
+          show(index + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          show(index - 1);
+        } else if (event.key === "Home") {
+          event.preventDefault();
+          show(0);
+        } else if (event.key === "End") {
+          event.preventDefault();
+          show(total - 1);
+        } else if (event.key === "f" || event.key === "F") {
+          if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(function () {});
+          } else {
+            document.exitFullscreen().catch(function () {});
+          }
+        }
+      });
+
+      const capture = new URLSearchParams(location.search).get("capture");
+      if (capture) {
+        document.body.classList.add("is-capture");
+        const layer = new URLSearchParams(location.search).get("layer");
+        if (layer) document.body.classList.add("is-layer-" + layer);
+        index = Math.min(total - 1, Math.max(0, (parseInt(capture, 10) || 1) - 1));
+        // PDF や動画に、再生ボタンが写り込まないようにする
+        document.querySelectorAll("video").forEach(function (video) { video.controls = false; });
+      } else {
+        // 再読み込みしても、見ていた頁に戻る
+        const saved = parseInt(location.hash.slice(1), 10);
+        if (saved >= 1 && saved <= total) index = saved - 1;
+        window.setTimeout(hideHint, 5000);
+      }
+      slides.forEach(fitSlide);
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(function () { slides.forEach(fitSlide); });
+      }
+      slides.forEach(function (slide, slideIndex) {
+        slide.classList.toggle("is-active", slideIndex === index);
+      });
+      if (counter) counter.textContent = (index + 1) + " / " + total;
+      progressBar.style.width = (total ? (((index + 1) / total) * 100) : 0) + "%";
+    })();
+  </script>
+  <p class="below"><span class="turn">横向きにすると大きく見えます。</span><a href="1-11.pdf">配布用PDF</a><a href="../index.html#credit">出典</a></p>
+  <script src="../public.js"></script>
+</body>
+</html>

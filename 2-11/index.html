@@ -1,0 +1,1986 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>財政Ⅱ 第１１講 社会保険</title>
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="../public.css">
+  <style>
+    :root {
+      --paper: #f6f3ec;
+      --paper-deep: #efeae0;
+      --ink: #1c2830;
+      --ink-soft: #3d4c56;
+      --muted: #6b7780;
+      --line: #d9d1c3;
+      --accent: #2c5f66;
+      --accent-soft: #d7e6e4;
+      --gold: #a7844a;
+      --red: #c8201c;
+      --blue: #1f4fc4;
+      --shadow: 0 24px 60px rgba(12, 18, 22, 0.28);
+      --stage: #141b1f;
+      --radius: 18px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--stage);
+      color: var(--ink);
+      font-family: "Yu Gothic Medium", "Yu Gothic", "YuGothic", "Hiragino Sans", "Meiryo", sans-serif;
+      font-weight: 500;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 12px;
+      overflow: hidden;
+    }
+
+    .viewport {
+      width: min(100%, calc((100dvh - 72px) * 16 / 9));
+      max-height: calc(100dvh - 72px);
+      aspect-ratio: 16 / 9;
+      position: relative;
+    }
+
+    .deck {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      background: var(--paper);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    /* 文字も余白もスライドの幅に対する割合（cqw）で決める。画面の大きさが変わっても比率は同じ。
+       cqw は余白を除いた幅で計算されるので、.slide 自体には padding を付けない。
+       --f0 などは元の PowerPoint の文字サイズ、--fs と --lh は下の fitSlide() が調整する。 */
+    .slide {
+      container-type: size;
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--paper);
+      opacity: 0;
+      transform: translateX(28px);
+      pointer-events: none;
+      transition: opacity 0.45s var(--ease), transform 0.45s var(--ease);
+    }
+
+    .slide.is-active {
+      opacity: 1;
+      transform: none;
+      pointer-events: auto;
+      z-index: 2;
+    }
+
+    .slide.is-leaving {
+      opacity: 0;
+      transform: translateX(-22px);
+    }
+
+    .slide-kicker {
+      margin: 0 0 0.3em;
+      color: var(--accent);
+      letter-spacing: 0.16em;
+      font-size: 2cqw;
+      font-weight: 700;
+    }
+
+    .slide h1 {
+      margin: 0;
+      font-family: "Yu Mincho Demibold", "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "MS PMincho", serif;
+      font-weight: 600;
+      font-size: calc(var(--hf, 3.7) * var(--hs, 1) * 1cqw);
+      line-height: 1.25;
+      color: var(--ink);
+      letter-spacing: 0.02em;
+      word-break: auto-phrase;
+    }
+
+    .slide-rule {
+      width: 5.4cqw;
+      height: 0.22cqw;
+      margin: 0.5cqw 0 0;
+      background: linear-gradient(90deg, var(--gold), transparent);
+      border: 0;
+    }
+
+    /* 題名の高さと本文の始まりは、元のスライドの位置に合わせる */
+    .slide-head {
+      flex: none;
+      min-height: calc(var(--body-top, 22) * 1cqh);
+      padding-top: max(2.4cqh, calc(var(--title-y, 14.3) * 1cqh - var(--hf, 3.7) * 0.65cqw));
+      padding-bottom: 1cqh;
+    }
+
+    .slide-head, .slide-main {
+      margin-left: 4.4%;
+      margin-right: 3.8%;
+    }
+
+    .slide-main {
+      flex: 1;
+      min-height: 0;
+      padding-top: calc(var(--shift, 0) * 1cqh);
+      margin-bottom: 6cqh;
+    }
+
+    /* 小さな題名を図の端に重ねてある頁では、題名を図の上に出す */
+    .slide.small-title .slide-head { position: relative; z-index: 4; pointer-events: none; }
+
+    .slide.media-side .slide-head,
+    .slide.media-side .slide-main { margin-right: var(--text-right, 52%); }
+
+    .slide.media-below .slide-main { margin-bottom: calc((100 - var(--media-top)) * 1cqh + 1cqh); }
+
+    .slide .deco {
+      position: absolute;
+      object-fit: contain;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .slide .deco.is-flipped { scale: -1 1; }
+
+    .slide .deco.is-soft {
+      mask-image:
+        linear-gradient(to right, transparent, #000 var(--soft), #000 calc(100% - var(--soft)), transparent),
+        linear-gradient(to bottom, transparent, #000 var(--soft), #000 calc(100% - var(--soft)), transparent);
+      mask-composite: intersect;
+    }
+
+    .slide .deco-label {
+      position: absolute;
+      z-index: 4;
+      translate: -50% -50%;
+      font-size: calc(var(--f, 1) * 1.15cqw);
+      font-weight: 700;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .body-p, .bullets li {
+      color: var(--ink);
+      line-height: var(--lh, 1.36);
+      line-break: strict;
+      overflow-wrap: anywhere;
+    }
+
+    .body-p {
+      margin: 0 0 0.12em;
+      font-size: calc(var(--fp) * var(--fs, 1) * 1cqw);
+      white-space: pre-wrap;
+    }
+
+    .bullets {
+      margin: 0;
+      padding-left: calc(var(--f0) * var(--fs, 1) * 1.35cqw);
+    }
+
+    .bullets.lv1 { padding-left: calc(var(--f1) * var(--fs, 1) * 1.5cqw); }
+    .bullets.lv2 { padding-left: calc(var(--f2) * var(--fs, 1) * 1.8cqw); }
+    .bullets.lv3 { padding-left: calc(var(--f3) * var(--fs, 1) * 1.6cqw); }
+
+    .bullets li { margin: 0; }
+    .bullets.lv0 > li { font-size: calc(var(--f0) * var(--fs, 1) * 1cqw); }
+    .bullets.lv1 > li { font-size: calc(var(--f1) * var(--fs, 1) * 1cqw); }
+    .bullets.lv2 > li { font-size: calc(var(--f2) * var(--fs, 1) * 1cqw); }
+    .bullets.lv3 > li { font-size: calc(var(--f3) * var(--fs, 1) * 1cqw); }
+    .bullets.lv0 > li + li { margin-top: 0.14em; }
+    .body-p + .bullets, .bullets + .body-p { margin-top: calc(var(--fp) * var(--fs, 1) * 0.3cqw); }
+
+    /* 表。元のスライドの位置と列の幅に合わせ、入りきらないときは fitTable() が文字を縮める */
+    .table-box {
+      position: absolute;
+      z-index: 2;
+      font-size: calc(var(--f, 1.6) * var(--ts, 1) * 1cqw);
+    }
+
+    .table-flow {
+      margin: 0.6cqw 0;
+      font-size: calc(var(--fp) * var(--fs, 1) * 0.8cqw);
+    }
+
+    .slide table {
+      width: 100%;
+      border-collapse: collapse;
+      background: rgba(255, 255, 255, 0.6);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.25;
+    }
+
+    .table-box table { height: 100%; }
+    .slide :is(th, td) { padding: 0.1em 0.4em; border: 1px solid #b9b2a4; text-align: left; font-weight: 500; }
+    .slide th { background: var(--accent-soft); font-weight: 700; }
+    .slide :is(th, td).center { text-align: center; }
+    .slide :is(th, td).right { text-align: right; }
+
+    /* 番号だけの行（学生の考えを書き込む欄） */
+    .bullets li.blank { min-height: 1.75em; }
+
+    ol.bullets.lv0 { list-style-type: decimal; }
+    ol.bullets.lv1 { list-style-type: lower-alpha; }
+    ol.bullets.lv2 { list-style-type: lower-roman; }
+    ol.bullets.lv3 { list-style-type: decimal; }
+
+    .bullets > li::marker { color: var(--accent); }
+
+    .red { color: var(--red); }
+    .blue { color: var(--blue); }
+    a .red, a .blue { color: inherit; }
+
+    /* 数式画像は文字と同じ行に置き、文字の大きさに合わせて伸び縮みさせる */
+    .formula {
+      display: inline-block;
+      width: auto;
+      margin: -0.25em 0.2em;
+      vertical-align: middle;
+    }
+
+    .flow {
+      list-style: none;
+      display: flex;
+      align-items: stretch;
+      gap: 0;
+      margin: 0.9cqw 0 1.2cqw;
+      padding: 0;
+    }
+
+    .flow-step {
+      flex: 1 1 0;
+      min-width: 0;
+      margin-left: -1cqw;
+      padding: 1.5cqw 1.6cqw 1.5cqw 2.4cqw;
+      background: var(--accent-soft);
+      color: var(--ink);
+      text-align: center;
+      clip-path: polygon(0 0, calc(100% - 1.8cqw) 0, 100% 50%, calc(100% - 1.8cqw) 100%, 0 100%, 1.8cqw 50%);
+    }
+
+    .flow-step:first-child {
+      margin-left: 0;
+      padding-left: 1cqw;
+      clip-path: polygon(0 0, calc(100% - 1.8cqw) 0, 100% 50%, calc(100% - 1.8cqw) 100%, 0 100%);
+    }
+
+    .flow-step:nth-child(even) { background: #e7efe4; }
+
+    .flow-title {
+      display: block;
+      font-weight: 700;
+      font-size: 1.85cqw;
+      line-height: 1.3;
+    }
+
+    .flow-time {
+      display: block;
+      margin-top: 0.18em;
+      color: var(--accent);
+      font-size: 1.85cqw;
+      font-weight: 700;
+    }
+
+    .media-col {
+      display: flex;
+      flex-direction: column;
+      gap: 1cqw;
+    }
+
+    .slide:not(.slide--title) .media-col {
+      position: absolute;
+      z-index: 2;
+    }
+
+    .media-col img, .media-col video {
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+      object-fit: contain;
+      border-radius: 0.6cqw;
+      background: #fff;
+      box-shadow: 0 0.5cqw 1.2cqw rgba(28, 40, 48, 0.08);
+    }
+
+    /* frames:begin */
+    /* 図解のコマ。同じ枠に重ね、is-on の1枚だけを見せる */
+    .frames {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      border-radius: 0.6cqw;
+      background: #fff;
+      box-shadow: 0 0.5cqw 1.2cqw rgba(28, 40, 48, 0.08);
+      cursor: pointer;
+    }
+
+    .media-col .frame {
+      position: absolute;
+      inset: 0;
+      height: 100%;
+      border-radius: inherit;
+      box-shadow: none;
+      visibility: hidden;
+    }
+
+    .media-col .frame.is-on { visibility: inherit; }
+
+    .frame-no {
+      position: absolute;
+      top: 100%;
+      right: 0;
+      margin-top: 0.3cqw;
+      color: var(--muted);
+      font-size: 1.1cqw;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    body.is-capture .frame-no { display: none; }
+
+    @media print { .frame-no { display: none; } }
+
+    /* frames:end */
+    .narration { display: none; }
+
+    .slide-foot {
+      position: absolute;
+      left: 4.4%;
+      right: 4.4%;
+      bottom: 1.6cqh;
+      display: flex;
+      justify-content: space-between;
+      gap: 2cqw;
+      color: var(--muted);
+      font-size: 1.35cqw;
+      line-height: 1.3;
+    }
+
+    .slide.media-side .slide-foot { right: var(--text-right, 52%); }
+
+    .slide--title {
+      justify-content: center;
+      text-align: center;
+      background:
+        radial-gradient(circle at 12% 18%, rgba(44, 95, 102, 0.08), transparent 32%),
+        radial-gradient(circle at 88% 82%, rgba(167, 132, 74, 0.10), transparent 28%),
+        var(--paper);
+    }
+
+    .slide--title h1 { font-size: 6cqw; }
+
+    .slide--title .slide-rule { margin: 0.8cqw auto; }
+
+    .slide--title .subtitle {
+      margin: 0.4em 0 0;
+      font-size: 2.9cqw;
+      line-height: 1.4;
+      color: var(--ink-soft);
+      word-break: auto-phrase;
+    }
+
+    .slide--title .meta {
+      margin: 0.7em 0 0;
+      color: var(--ink-soft);
+      font-size: 2.1cqw;
+    }
+
+    .slide--title .media-col {
+      margin-top: 2cqw;
+      flex-direction: row;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .slide--title .media-col img {
+      flex: none;
+      width: auto;
+      max-width: 22%;
+      height: 19cqh;
+      box-shadow: none;
+      background: transparent;
+    }
+
+    .slide.is-active h1,
+    .slide.is-active .slide-kicker,
+    .slide.is-active .subtitle,
+    .slide.is-active .meta,
+    .slide.is-active .slide-rule {
+      animation: rise 0.55s var(--ease) both;
+    }
+
+    .slide.is-active .slide-kicker { animation-delay: 0.04s; }
+    .slide.is-active h1 { animation-delay: 0.10s; }
+    .slide.is-active .slide-rule { animation-delay: 0.18s; }
+    .slide.is-active .subtitle,
+    .slide.is-active .meta { animation-delay: 0.22s; }
+
+    .slide.is-active .body-p,
+    .slide.is-active .bullets li,
+    .slide.is-active .media-col > *,
+    .slide.is-active .deco,
+    .slide.is-active .deco-label,
+    .slide.is-active .table-box,
+    .slide.is-active .flow-step {
+      animation: rise 0.5s var(--ease) both;
+      animation-delay: calc(0.18s + var(--i, 0) * 0.07s);
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    .chrome {
+      width: min(100%, calc((100dvh - 72px) * 16 / 9));
+      height: 44px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 4px;
+      z-index: 5;
+    }
+
+    .chrome button {
+      appearance: none;
+      border: 1px solid #4d5c64;
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--ink);
+      border-radius: 999px;
+      min-width: 42px;
+      height: 36px;
+      padding: 0 12px;
+      cursor: pointer;
+      font: inherit;
+    }
+
+    .chrome button:hover { background: #fff; }
+
+    .progress {
+      flex: 1;
+      height: 4px;
+      background: #314047;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress > span {
+      display: block;
+      height: 100%;
+      width: 0;
+      background: var(--accent);
+      transition: width 0.35s var(--ease);
+    }
+
+    .counter {
+      min-width: 64px;
+      text-align: right;
+      color: #d5ddd8;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hint {
+      position: absolute;
+      top: 12px;
+      right: 16px;
+      color: var(--muted);
+      font-size: 12px;
+      z-index: 5;
+      transition: opacity 0.6s;
+    }
+
+    .hint.is-hidden { opacity: 0; }
+
+    .tts-script { display: none !important; }
+
+    a { color: var(--accent); }
+
+    @media (max-width: 800px) {
+      .hint { display: none; }
+    }
+
+    /* ブラウザの印刷で、全頁を1頁1枚で出す */
+    @media print {
+      @page { size: 13.333in 7.5in; margin: 0; }
+      html, body { display: block; height: auto; padding: 0; overflow: visible; background: none; }
+      .viewport, .deck { width: auto; height: auto; max-height: none; aspect-ratio: auto; overflow: visible; }
+      .deck { border-radius: 0; box-shadow: none; }
+      .chrome, .hint { display: none; }
+      .slide, .slide.is-active {
+        position: relative;
+        inset: auto;
+        width: 13.333in;
+        height: 7.5in;
+        opacity: 1;
+        transform: none;
+        break-after: page;
+        break-inside: avoid;
+        overflow: hidden;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+      }
+      .slide * { animation: none !important; transition: none !important; }
+    }
+
+    body.is-capture {
+      padding: 0;
+      background: var(--paper);
+    }
+
+    body.is-capture .chrome,
+    body.is-capture .hint { display: none; }
+
+    body.is-capture .viewport {
+      width: 1920px;
+      height: 1080px;
+      max-height: none;
+    }
+
+    /* MP4 では動画をこの枠に重ねるので、角を丸めない */
+    body.is-capture .slide:not(.slide--title) .media-col > * { border-radius: 0; }
+
+    body.is-capture .deck { border-radius: 0; box-shadow: none; }
+
+    body.is-capture .slide,
+    body.is-capture .slide * {
+      animation: none !important;
+      transition: none !important;
+    }
+
+    /* MP4 の出だし用に、文字を隠した画像を撮る（0: 題名も本文も隠す、1: 本文だけ隠す） */
+    body.is-layer-0 .slide :is(h1, .slide-kicker, .slide-rule),
+    body:is(.is-layer-0, .is-layer-1) .slide :is(.content-col, .subtitle, .meta, .deco, .deco-label, .table-box),
+    body:is(.is-layer-0, .is-layer-1) .slide--title .media-col { visibility: hidden; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .slide, .progress > span { transition: none; }
+      .slide.is-active h1,
+      .slide.is-active .slide-kicker,
+      .slide.is-active .subtitle,
+      .slide.is-active .meta,
+      .slide.is-active .slide-rule,
+      .slide.is-active .body-p,
+      .slide.is-active .bullets li,
+      .slide.is-active .media-col > *,
+      .slide.is-active .deco,
+      .slide.is-active .deco-label,
+      .slide.is-active .table-box,
+      .slide.is-active .flow-step { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="viewport">
+    <div class="deck" id="deck">
+<section class="slide slide--title" data-index="0" style="--fp:2.5;--f0:2.5;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.36;--title-y:33.8;--body-top:61.5">
+<p class="slide-kicker">財政学Ⅱ</p>
+<h1>第１１講</h1>
+<hr class="slide-rule">
+<p class="subtitle">社会保険</p>
+<p class="meta">担当：川出 真清</p>
+<div class="media-col">
+<img src="img/s01_01.webp" alt="" style="--i:0">
+</div>
+<audio class="narration" preload="none" src="audio/open.mp3"></audio>
+<p class="credit">音声：VOICEVOX Nemo　イラスト：いらすとや</p>
+</section>
+<section class="slide" data-index="1" style="--fp:2.42;--f0:2.8;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.5;--title-y:15.0;--body-top:28.0">
+<header class="slide-head">
+<h1>事前課題：社会保険のイメージ</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<p class="body-p" style="--i:0">社会保険と聞いて思い浮かぶイメージを挙げ、そう考えた理由を述べてください。</p>
+<p class="body-p" style="--i:1;font-size:calc(3.33 * var(--fs, 1) * 1cqw)"><strong>　</strong></p>
+<ol class="bullets lv0">
+<li class="blank" style="--i:2">
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s02_01.webp" alt="" style="left:83.76%;top:67.66%;width:9.82%;height:25.02%;">
+<div class="slide-foot"><span></span><span class="page-no">2</span></div>
+<audio class="narration" preload="none" src="audio/s02.mp3"></audio>
+</section>
+<section class="slide" data-index="2" style="--fp:2.5;--f0:2.65;--f1:2.2;--f2:1.89;--f3:1.95;--lh:1.48;--title-y:15.0;--body-top:26.6">
+<header class="slide-head">
+<h1>公的年金とは</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">年金：予期せぬ事象に伴う所得リスクへの保険で老齢・障害・遺族で構成
+<ol class="bullets lv1">
+<li style="--i:1">老齢年金：寿命が想定以上に伸びた場合の経済的困難に備えた高齢者の年金
+</li>
+<li style="--i:2">障害年金：病気等で生活や仕事で経済的困難の場合、現役世代も受給できる年金
+</li>
+<li style="--i:3">遺族年金：死亡した被保険者が生計を維持していた遺族が受給できる年金
+</li>
+<li style="--i:4">国民皆年金の前提とするため、全国民が強制加入
+</li>
+</ol>
+</li>
+<li style="--i:5">年金制度：共通部分の基礎年金と職域単位の保険制度
+<ol class="bullets lv1">
+<li style="--i:6">老齢基礎年金：全ての年金制度が共通して加入する基本的な年金
+</li>
+<li style="--i:7">国民年金：国籍を問わず加入、基礎年金第1号被保険者
+</li>
+<li style="--i:8">厚生年金：民間企業と被用者が加入、基礎年金第2号被保険者
+<ol class="bullets lv2">
+<li style="--i:9">共済年金：被用者年金一元化により共通化、形式的に残る
+</li>
+</ol>
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s03_01.webp" alt="" style="left:80.09%;top:65.85%;width:11.11%;height:23.66%;">
+<div class="slide-foot"><span></span><span class="page-no">3</span></div>
+<audio class="narration" preload="none" src="audio/s03.mp3"></audio>
+</section>
+<section class="slide" data-index="3" style="--fp:2.5;--f0:2.58;--f1:2.2;--f2:1.84;--f3:1.95;--lh:1.48;--title-y:15.0;--body-top:23.1">
+<header class="slide-head">
+<h1>年金の基礎知識【１】</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">受給資格期間：一定期間の保険料納、 納付期間短縮化(2017：25→10年)
+<ol class="bullets lv1">
+<li style="--i:1">受給開始年齢から給付、保険料免除期間やカラ期間(任意加入期間)も含む
+<ol class="bullets lv2">
+<li style="--i:2">偶数月給付：生存期間の先月、先々月分の後払い方式
+</li>
+</ol>
+</li>
+<li style="--i:3">任意加入被保険者：国内居住者で国民年金対象外や加入期間不足の加入希望者
+</li>
+</ol>
+</li>
+<li style="--i:4">保険者と被保険者：保険事業を運営する主体が保険者、加入者を被保険者
+<ol class="bullets lv1">
+<li style="--i:5">定額部分：基礎年金にあたるのが定額部分
+<ol class="bullets lv2">
+<li style="--i:6">付加年金：第1号被保険者・任意加入被保険者が年金増額のために掛金を追加
+</li>
+</ol>
+</li>
+<li style="--i:7">報酬比例部分：賃金 (平均標準報酬月額)に応じて年金を拠出
+<ol class="bullets lv2">
+<li style="--i:8">職域加算：就業年数で報酬比例部分の 10%～20%の加算、通称「3階部分」
+</li>
+</ol>
+</li>
+<li style="--i:9">加給年金：被保険者65歳時点に扶養者いる際に支給
+</li>
+<li style="--i:10">代行部分：国に代わり厚生年金基金を設置して一部を拠出と給付を実施、独自部分
+<ol class="bullets lv2">
+<li style="--i:11">代行返上：厚生年金を解散して国に返上、独自部分を確定給付企業年金へ移行
+</li>
+</ol>
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s04_01.webp" alt="" style="left:81.97%;top:54.95%;width:9.38%;height:19.33%;">
+<div class="slide-foot"><span></span><span class="page-no">4</span></div>
+<audio class="narration" preload="none" src="audio/s04.mp3"></audio>
+</section>
+<section class="slide" data-index="4" style="--fp:2.5;--f0:2.48;--f1:2.12;--f2:1.95;--f3:1.95;--lh:1.4;--title-y:15.0;--body-top:26.6">
+<header class="slide-head">
+<h1>年金の基礎知識【２】</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">所得代替率：年金給付の現役世代のボーナス込み手取平均賃金との比率
+<ol class="bullets lv1">
+<li style="--i:1">厚生年金の場合(財政検証2019)：61.7％(2019)→51.9％ ～50.8％(2046～2047)
+</li>
+<li style="--i:2">繰り上げ支給と繰り下げ支給：支給開始年齢よりも早く受給することを繰り上げ支給、逆を繰り下げ支給といい、受け取れる年金額が上下
+</li>
+<li style="--i:3">在職老齢年金：厚生年金加入企業在職者(70歳未満)の給付減額、退職後増額
+</li>
+<li style="--i:4">標準報酬：厚生年金で使用する年金額計算時に利用する給与・賞与の区分単位
+</li>
+<li style="--i:5">総報酬制：厚生年金は給与に加え賞与部分も保険料を拠出(2003～)
+</li>
+<li style="--i:6">年金分割：離婚等の時、婚姻期間の厚生年金を当事者間で分割(2007～)
+</li>
+<li style="--i:7">公的年金等控除：年金の受取額は課税所得から控除
+</li>
+</ol>
+</li>
+<li style="--i:8">年金積立金：各年金制度で将来の給付に備えて積み立てた資金、国民年金や厚生年金は年金積立金管理運用独立行政法人が運用している
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s05_01.webp" alt="" style="left:82.09%;top:0.30%;width:13.70%;height:24.35%;">
+<div class="slide-foot"><span></span><span class="page-no">5</span></div>
+<audio class="narration" preload="none" src="audio/s05.mp3"></audio>
+</section>
+<section class="slide" data-index="5" style="--fp:2.5;--f0:2.7;--f1:2.31;--f2:1.93;--f3:1.95;--lh:1.4;--title-y:15.0;--body-top:26.6">
+<header class="slide-head">
+<h1>年金の基礎知識【３】</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">修正積立方式：賦課方式と積立方式の混成 (当初は積立方式)
+<ol class="bullets lv1">
+<li style="--i:1">賦課方式：世代間で負担と給付を融通、積立不要だが人口減に脆弱
+</li>
+<li style="--i:2">積立方式：世代内の積立金を給付する、積立金元本割れのリスク
+</li>
+<li style="--i:3">二重の負担：両方式の同時導入は、現役拠出世代が賦課・積立の負担
+</li>
+</ol>
+</li>
+<li style="--i:4">財政検証：年金財政健全性調査、5年に一度実施、直近2024年
+</li>
+<li style="--i:5">保険料水準固定方式：保険料水準を定めた上で、給付額が調整
+<ol class="bullets lv1">
+<li style="--i:6">有限均衡方式：現時点からの一定の期間で年金財政の均衡を図る方式
+</li>
+<li style="--i:7">賃金物価スライド：賃金や物価変化と給付額を連動させる
+<ol class="bullets lv2">
+<li style="--i:8">マクロ経済スライド：物価上昇分にスライド調整率を減じて給付金の上昇を抑制（国民年金：2057まで、厚生年金：2026まで）
+</li>
+</ol>
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s06_01.webp" alt="" style="left:79.87%;top:6.34%;width:11.29%;height:17.31%;">
+<div class="slide-foot"><span></span><span class="page-no">6</span></div>
+<audio class="narration" preload="none" src="audio/s06.mp3"></audio>
+</section>
+<section class="slide" data-index="6" style="--fp:2.5;--f0:2.48;--f1:2.12;--f2:1.77;--f3:1.95;--lh:1.56;--title-y:15.0;--body-top:26.6">
+<header class="slide-head">
+<h1>各年金制度の概要【１】</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">老齢基礎年金：公的年金制度の加入者全員が加入
+<ol class="bullets lv1">
+<li style="--i:1">加入可能年数：20～60歳 (60～65歳は任意加入で不足分を補う)、5年の受給ギャップ
+</li>
+<li style="--i:2">受給資格期間は１０年、受給開始年齢は65歳 (繰上60歳、繰下75歳まで)
+<ol class="bullets lv2">
+<li style="--i:3">厚生年金の配偶者は3号被保険者として保険料は厚生年金が負担
+</li>
+</ol>
+</li>
+</ol>
+</li>
+<li style="--i:4">国民年金：厚生年金保険加入者を除く20歳以上の日本国居住者が加入
+<ol class="bullets lv1">
+<li style="--i:5">保険料は月額17,920円、満額給付額は70,608円(2026) 、「まとめて前払い」割引適用も
+<ol class="bullets lv2">
+<li style="--i:6">付加保険料：年金を増額できる制度で月額400円(2026)、2年以上受給で支払額超
+</li>
+<li style="--i:7">標準の後納期間は2年、寡婦年金や死亡一時金、脱退手当金などもある
+</li>
+</ol>
+</li>
+<li style="--i:8">免除制度・納付猶予制度：収入減少や失業等は保険料を減免猶予される制度
+<ol class="bullets lv2">
+<li style="--i:9">学生納付特例： 学生であれば加入期間としつつ、10年以内に保険料を追納できる制度
+</li>
+<li style="--i:10">加入手続きから自動加入へ(2019)、産前産後・配偶者暴力等による特例制度もある
+</li>
+</ol>
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s07_01.webp" alt="" style="left:82.93%;top:3.49%;width:13.44%;height:26.84%;">
+<div class="slide-foot"><span></span><span class="page-no">7</span></div>
+<audio class="narration" preload="none" src="audio/s07.mp3"></audio>
+</section>
+<section class="slide" data-index="7" style="--fp:2.4;--f0:2.59;--f1:2.22;--f2:1.85;--f3:1.95;--lh:1.64;--title-y:15.0;--body-top:26.6">
+<header class="slide-head">
+<h1>各年金制度の概要【２】</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">厚生年金：被用者を加入者、強制適用事業所と任意適用事業所
+<ol class="bullets lv1">
+<li style="--i:1">強制適用事業所：法人事業所か、従業員が常時5人以上いる個人事業所
+<ol class="bullets lv2">
+<li style="--i:2">国家公務員共済組合：国家公務員および準じる立場の被用者が加入
+</li>
+<li style="--i:3">地方公務員共済組合：地方公務員および準じる立場の被用者が加入
+</li>
+<li style="--i:4">私立学校教職員共済組合：私立学校の教員、職員が加入
+</li>
+</ol>
+</li>
+<li style="--i:5">任意適用事業所：半数以上の従業員が同意、事業主が申請して認可
+</li>
+<li style="--i:6">非正規職員加入の4要件：①所定労働時間が週20時間以上、②雇用期間が2か月を超えて見込まれる、③学生でない、④特定適用事業所または任意特定適用事業所に勤務
+</li>
+</ol>
+</li>
+<li style="--i:7">保険料拠出：基礎年金(国民年金)は給付段階で国が国庫折半、厚生年金は保険料が被保険者と雇用者とで折半
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s08_01.webp" alt="" style="left:83.74%;top:6.68%;width:12.54%;height:21.65%;">
+<div class="slide-foot"><span></span><span class="page-no">8</span></div>
+<audio class="narration" preload="none" src="audio/s08.mp3"></audio>
+</section>
+<section class="slide" data-index="8" style="--fp:2.5;--f0:2.5;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.36;--title-y:14.3;--body-top:22">
+<header class="slide-head">
+</header>
+<div class="slide-main">
+</div>
+<img class="deco" src="img/s09_01.webp" alt="" style="left:11.82%;top:1.57%;width:76.36%;height:96.87%;">
+<div class="slide-foot"><span></span><span class="page-no">9</span></div>
+<audio class="narration" preload="none" src="audio/s09.mp3"></audio>
+</section>
+<section class="slide" data-index="9" style="--fp:2.5;--f0:2.26;--f1:1.94;--f2:1.95;--f3:1.95;--lh:1.4;--title-y:15.0;--body-top:26.6">
+<header class="slide-head">
+<h1>年金制度の歴史【１】</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">軍人恩給制度発足 (海軍の退隠令： 1875、陸軍恩給令： 1876、恩給令： 1877)
+</li>
+<li style="--i:1">官吏恩給令 (1884)、官業共済組合 (1919)、恩給法統一化 (1923)
+</li>
+<li style="--i:2">労働者年金保険発足 (1942：男性工場労働者を対象 )、町村職員恩給組合発足 (1943：市職員には退隠料条例、ただし一定以上の職階に限る)
+</li>
+<li style="--i:3">労働者年金保険の拡大 (1944)：全職員および女性にも拡大
+</li>
+<li style="--i:4">国家公務員共済組合発足 (1948)、私立学校教職員共済組合発足 (1954)、厚生年金保険法制定 (1954)、市町村職員共済組合 (1955)：寡婦・遺族年金
+</li>
+<li style="--i:5">農林漁業団体職員共済組合設立 (1959：厚生年金から国家公務員共済準拠 )
+</li>
+<li style="--i:6">恩給から国家公務員共済 (1959)、地方公務員共済 (1962)への完全移行
+</li>
+<li style="--i:7">国民年金保険料納付開始(1961)：国民皆年金の実現
+<ol class="bullets lv1">
+<li style="--i:8">通算老齢年金制度の導入に加え、無拠出でもみなし加入として年金給付する老齢福祉年金
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s10_01.webp" alt="" style="left:79.60%;top:5.32%;width:16.33%;height:22.49%;">
+<div class="slide-foot"><span></span><span class="page-no">10</span></div>
+<audio class="narration" preload="none" src="audio/s10.mp3"></audio>
+</section>
+<section class="slide" data-index="10" style="--fp:2.5;--f0:2.26;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.4;--title-y:15.0;--body-top:21.1">
+<header class="slide-head">
+<h1>年金制度の歴史【２】</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">1万円年金(1965)、2万円年金(1969)の実現：在職老齢年金も加えた給付額増加
+</li>
+<li style="--i:1">厚生年金基金設立 (1966)：厚生年金への付加年金、経済成長で企業は高い運用益
+</li>
+<li style="--i:2">国民年金の特例納付 (1970)：過去未納の国民年金保険料を一括納付特例で1974年と 1978年の合わせて3回実施
+</li>
+<li style="--i:3">物価スライド制導入 (1973)：5%以上の消費者物価変動に年金を改定する制度
+</li>
+<li style="--i:4">寡婦加算、通算遺族年金 (1976)：年金受給者でない遺族の所得補助強化
+</li>
+<li style="--i:5">障害認定日の短縮 (1977)：障害者年金の認定日数を初診日から3年から 1年6ヶ月へ
+</li>
+<li style="--i:6">基礎年金導入、第 3号被保険者強制適用 (1986)：基礎年金番号の導入(1997)
+</li>
+<li style="--i:7">学生の国民年金強制加入、完全自動物価スライド制 (1989)
+</li>
+<li style="--i:8">公立学校共済組合と警察共済組合の地方公務員共済組合連合会加入 (1990)
+</li>
+<li style="--i:9">旧公共企業体3共済（JR、JT、NTT）の厚生年金統合(1997)：旧三公社の年金民営化
+</li>
+<li style="--i:10">国民年金第1号被保険者の育児期間における保険料免除措置の創設(2026)
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s11_01.webp" alt="" style="left:86.64%;top:5.32%;width:10.51%;height:23.23%;">
+<div class="slide-foot"><span></span><span class="page-no">11</span></div>
+<audio class="narration" preload="none" src="audio/s11.mp3"></audio>
+</section>
+<section class="slide" data-index="11" style="--fp:2.5;--f0:2.26;--f1:1.94;--f2:1.95;--f3:1.95;--lh:1.4;--title-y:15.0;--body-top:21.1">
+<header class="slide-head">
+<h1>年金制度の歴史【３】</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">国民年金基金制度創設 (1991)：国民年金に付加年金を導入
+</li>
+<li style="--i:1">学生納付特例 (2000)：学生の国民年金の猶予と追加納付を可能
+</li>
+<li style="--i:2">農林漁業団体職員共済組合の厚生年金への統合 (2002)
+</li>
+<li style="--i:3">納付記録漏れ問題(2007)：社会保険庁→日本年金機構(2010)へ組織改編
+</li>
+<li style="--i:4">基礎年金国庫負担2分の1引上げ(2009)：当初2年間は財投特会繰入金
+</li>
+<li style="--i:5">第3号被保険者不整合記録問題(2011)：配偶者記録変更の不記載
+</li>
+<li style="--i:6">年金機能強化法(2012)：基礎年金国庫負担2分の1恒久化(2014)
+<ol class="bullets lv1">
+<li style="--i:7">非正規労働者(パート・アルバイト)の厚生年金適用(2016)、年金受給資格期間25→10年(2017)
+</li>
+</ol>
+</li>
+<li style="--i:8">マクロ経済スライド導入(2004)：インフレを利用した年金財政健全化、2015年に初適用
+</li>
+<li style="--i:9">被用者年金一元化(2015)：国家・地方公務員・私学共済を厚生年金へ統合
+</li>
+<li style="--i:10">年金生活者支援給付金(2019)：消費税率引き上げに伴う低所得者支援
+</li>
+<li style="--i:11">非正規労働者の厚生年金義務化(2022)：従業員101人以上、51人以上(2024～) 規模
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s12_01.webp" alt="" style="left:77.75%;top:9.93%;width:14.06%;height:23.55%;">
+<div class="slide-foot"><span></span><span class="page-no">12</span></div>
+<audio class="narration" preload="none" src="audio/s12.mp3"></audio>
+</section>
+<section class="slide" data-index="12" style="--fp:2.5;--f0:2.7;--f1:2.31;--f2:1.95;--f3:1.95;--lh:1.4;--title-y:15.0;--body-top:26.6">
+<header class="slide-head">
+<h1>私的な年金運用の拡充</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">国民年金基金：国民年金２・３階部分の政府運営私的年金
+<ol class="bullets lv1">
+<li style="--i:1">確定給付年金、終身給付が可能、一方でインフレ対応補正もない
+</li>
+</ol>
+</li>
+<li style="--i:2">個人型確定拠出年金(iDeCo: individual-type Defined Contribution pension plan)：資産運用型私的年金、小規模企業共済等掛金控除あり
+<ol class="bullets lv1">
+<li style="--i:3">加入保険別で拠出限度額有、有期年金、資金運用指示
+</li>
+</ol>
+</li>
+<li style="--i:4">企業型確定拠出年金(企業DC)：企業が掛金、従業員が年金運用
+</li>
+<li style="--i:5">確定給付企業年金(DB)：企業が掛金と年金運用、企業にリスク
+</li>
+<li style="--i:6">年金払退職給付：公務員向け付加年金、保険料による積立方式
+<ol class="bullets lv1">
+<li style="--i:7">保険料不要の賦課方式による職域加算への社会的批判と廃止(2015)
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s13_01.webp" alt="" style="left:84.75%;top:6.24%;width:10.68%;height:21.05%;">
+<div class="slide-foot"><span></span><span class="page-no">13</span></div>
+<audio class="narration" preload="none" src="audio/s13.mp3"></audio>
+</section>
+<section class="slide" data-index="13" style="--fp:2.5;--f0:2.92;--f1:2.5;--f2:1.95;--f3:1.95;--lh:1.4;--title-y:15.0;--body-top:26.6">
+<header class="slide-head">
+<h1>公的年金制度の課題</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">年金一元化と抵抗：国民年金と厚生年金の統合、残る不平等
+</li>
+<li style="--i:1">国民年金未納問題：納付率上昇と納付猶予と全額免除の増加
+</li>
+<li style="--i:2">受給開始年齢の引上：高齢化、寿命の伸長と財源不足
+</li>
+<li style="--i:3">年金保険としての受益と負担への懸念：所得代替率の実現性
+</li>
+<li style="--i:4">格差是正効果の限界：公的年金等控除と高所得高齢者世帯
+</li>
+<li style="--i:5">インフレ経済と年金財政：実質的代替率の低下と財政改善
+</li>
+<li style="--i:6">年金積立金管理運用独立行政法人(GPIF)：運用実績懸念
+<ol class="bullets lv1">
+<li style="--i:7">3年程度の積立金運用のため、世代間の負担の平準化を図る
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s14_01.webp" alt="" style="left:82.51%;top:2.30%;width:15.18%;height:26.99%;">
+<div class="slide-foot"><span></span><span class="page-no">14</span></div>
+<audio class="narration" preload="none" src="audio/s14.mp3"></audio>
+</section>
+<section class="slide" data-index="14" style="--fp:2.5;--f0:2.5;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.36;--title-y:10.0;--body-top:22">
+<header class="slide-head">
+<h1>平均寿命と年金受給年齢</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+</div>
+<img class="deco" src="img/s15_01.webp" alt="" style="left:6.88%;top:12.42%;width:84.62%;height:82.93%;">
+<div class="slide-foot"><span></span><span class="page-no">15</span></div>
+<audio class="narration" preload="none" src="audio/s15.mp3"></audio>
+</section>
+<section class="slide" data-index="15" style="--fp:2.5;--f0:2.81;--f1:2.4;--f2:2.01;--f3:1.95;--lh:1.64;--title-y:15.0;--body-top:26.6">
+<header class="slide-head">
+<h1>公的医療保険（健康保険）制度の概要【１】</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">健康保険：健康保険と国民健康保険、後期高齢者医療制度で構成
+<ol class="bullets lv1">
+<li style="--i:1">医療受診に伴う保険給付と疾病予防や生活支援の保健事業に大別
+</li>
+<li style="--i:2">制度間の給付はほぼ同じ、しかし保険料が制度や財政状況で異なる
+<ol class="bullets lv2">
+<li style="--i:3">医療費の自己負担率は全ての制度で同一
+</li>
+<li style="--i:4">傷病手当金、出産手当金、付加給付などは国民健康保険にない場合もある
+</li>
+</ol>
+</li>
+</ol>
+</li>
+<li style="--i:5">国民健康保険：市町村と組合の2つの保険、公費が５割
+<ol class="bullets lv1">
+<li style="--i:6">市町村国民健康保険：その他の健康保険に加入しない全ての居住者、国民健康保険税として徴収（均等割と所得割）、ただし責任主体は都道府県
+</li>
+<li style="--i:7">組合国民保険：特定業種の個人事業主で構成される組合による運営
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s16_01.webp" alt="" style="left:84.48%;top:44.44%;width:10.76%;height:19.13%;">
+<div class="slide-foot"><span></span><span class="page-no">16</span></div>
+<audio class="narration" preload="none" src="audio/s16.mp3"></audio>
+</section>
+<section class="slide" data-index="16" style="--fp:2.5;--f0:3.04;--f1:2.6;--f2:2.03;--f3:1.95;--lh:1.56;--title-y:15.0;--body-top:21.9">
+<header class="slide-head">
+<h1>公的医療保険（健康保険）制度の概要【２】</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">健康保険：社会保険適用事業所
+<ol class="bullets lv1">
+<li style="--i:1">健康保険組合：主に大企業、医療費負担は基本的に国保と同じ
+</li>
+<li style="--i:2">全国健康保険協会：船員保険も同様、医療費負担は基本的に国保と同じ
+</li>
+<li style="--i:3">共済組合：国及び地方、私学職員、医療費負担は基本的に国保と同じ
+</li>
+<li style="--i:4">労使折半で保険料を払い加入し、利用時に一部負担、支払に上限
+</li>
+</ol>
+</li>
+<li style="--i:5">後期高齢者医療制度： 75歳以上のすべての人が加入
+<ol class="bullets lv1">
+<li style="--i:6">後期高齢者医療広域連合(特別地方公共団体)が保険者
+</li>
+<li style="--i:7">公費負担 5割 (国4、都道府県1、市町村1)、本人1割、各保険支援金4割
+</li>
+<li style="--i:8">保険料は均等割と所得割で構成、国保と同様に所得要件で減免制度あり
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s17_01.webp" alt="" style="left:86.94%;top:3.50%;width:9.56%;height:17.00%;">
+<div class="slide-foot"><span></span><span class="page-no">17</span></div>
+<audio class="narration" preload="none" src="audio/s17.mp3"></audio>
+</section>
+<section class="slide" data-index="17" style="--fp:2.5;--f0:2.5;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.36;--title-y:14.3;--body-top:22">
+<header class="slide-head">
+</header>
+<div class="slide-main">
+</div>
+<img class="deco" src="img/s18_01.webp" alt="" style="left:21.12%;top:3.65%;width:55.69%;height:92.69%;">
+<div class="slide-foot"><span></span><span class="page-no">18</span></div>
+<audio class="narration" preload="none" src="audio/s18.mp3"></audio>
+</section>
+<section class="slide" data-index="18" style="--fp:2.5;--f0:2.7;--f1:2.31;--f2:1.93;--f3:1.95;--lh:1.62;--title-y:15.0;--body-top:26.6">
+<header class="slide-head">
+<h1>公的医療保険（健康保険）制度の概要【３】</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">医療費の自己負担割合は3割、未就学児2割、高齢者1～3割
+<ol class="bullets lv1">
+<li style="--i:1">診療報酬点数表から1点10円で計算、診療報酬明細書(レセプト)
+</li>
+</ol>
+</li>
+<li style="--i:2">高齢者医療制度：高齢者の保健を個別に扱う考え
+<ol class="bullets lv1">
+<li style="--i:3">前期高齢者医療制度：65～ 74歳までの制度間財政調整、原則自己負担２割
+<ol class="bullets lv2">
+<li style="--i:4">健康保険財政改善のために自己負担１割→２割に引上(2014)
+</li>
+</ol>
+</li>
+<li style="--i:5">後期高齢者医療制度：75歳以上の全高齢者が加入、原則自己負担１割
+<ol class="bullets lv2">
+<li style="--i:6">「高齢者医療費の安定確保」「高齢者と現役世代の負担割合の明確化」「高齢者に対する医療・介護サービスの質の維持・向上」
+</li>
+</ol>
+</li>
+</ol>
+</li>
+<li style="--i:7">保健事業は健康診断、データヘルス計画など予防が中心
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s19_01.webp" alt="" style="left:85.24%;top:73.43%;width:10.87%;height:19.33%;">
+<div class="slide-foot"><span></span><span class="page-no">19</span></div>
+<audio class="narration" preload="none" src="audio/s19.mp3"></audio>
+</section>
+<section class="slide" data-index="19" style="--fp:2.5;--f0:2.92;--f1:2.5;--f2:2.08;--f3:1.95;--lh:1.66;--title-y:15.0;--body-top:26.6">
+<header class="slide-head">
+<h1>介護保険制度の概要【１】</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">介護保険制度：医療・福祉支援から高齢者介護を個別化
+<ol class="bullets lv1">
+<li style="--i:1">自立支援、利用者本位(利用選択は利用自身)、社会保険式の三本柱
+</li>
+<li style="--i:2">市町村が保険者、被保険者は所得に応じて保険料を負担
+</li>
+<li style="--i:3">65歳以上を第 1号被保険者、40歳以上 64歳以下を第2号被保険者
+<ol class="bullets lv2">
+<li style="--i:4">第2号被保険者は受給も可能、健康保険と同時に拠出、全国プールと給付実績配分
+</li>
+</ol>
+</li>
+</ol>
+</li>
+<li style="--i:5">介護事業者からの請求：在宅・地域密着型・施設サービス
+<ol class="bullets lv1">
+<li style="--i:6">利用者は1～3割負担、公費負担は5割 (国 2、都道府県 1、市区町村 1)
+</li>
+<li style="--i:7">介護度に応じて利用できる支給限度額(含：1割負担)が決まる
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s20_01.webp" alt="" style="left:82.17%;top:5.32%;width:11.98%;height:21.30%;">
+<div class="slide-foot"><span></span><span class="page-no">20</span></div>
+<audio class="narration" preload="none" src="audio/s20.mp3"></audio>
+</section>
+<section class="slide" data-index="20" style="--fp:2.5;--f0:2.92;--f1:2.5;--f2:2.08;--f3:1.95;--lh:1.64;--title-y:15.0;--body-top:26.6">
+<header class="slide-head">
+<h1>介護保険制度の概要【２】</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">要介護認定の申請→認定調査・主治医意見書→介護認定審査会の判定→介護（介護予防）サービス計画書（ケアプラン）作成
+<ol class="bullets lv1">
+<li style="--i:1">介護認定審査会で要介護度の認定：要介護認定等基準時間で分類
+<ol class="bullets lv2">
+<li style="--i:2">要介護認定等基準時間：１日の介護行為にかかる食事、排泄、移動、清潔保持、間接生活介助、 認知症の行動・心理症状関連行為、機能訓練関連行為、医療関連行為の区分毎の時間と認知症加算の時間の合計
+</li>
+<li style="--i:3">非該当： 25分未満は非該当、要支援１は25分以上32分未満
+</li>
+<li style="--i:4">要支援２・要介護１： 32分以上50分未満、認知症状や重症化があり得ると要介護
+</li>
+<li style="--i:5">要介護２～５：５０分以上７０分未満からで２０分刻みで増加
+</li>
+</ol>
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s21_01.webp" alt="" style="left:80.00%;top:3.15%;width:13.32%;height:23.67%;">
+<div class="slide-foot"><span></span><span class="page-no">21</span></div>
+<audio class="narration" preload="none" src="audio/s21.mp3"></audio>
+</section>
+<section class="slide small-title" data-index="21" style="--fp:2.5;--f0:2.5;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.36;--hf:2.5;--title-y:8.0;--body-top:22">
+<header class="slide-head">
+<h1>介護保険制度の概要</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+</div>
+<img class="deco" src="img/s22_01.webp" alt="" style="left:6.44%;top:7.67%;width:86.61%;height:87.99%;">
+<div class="slide-foot"><span></span><span class="page-no">22</span></div>
+<audio class="narration" preload="none" src="audio/s22.mp3"></audio>
+</section>
+<section class="slide" data-index="22" style="--fp:2.5;--f0:2.5;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.36;--title-y:14.3;--body-top:22">
+<header class="slide-head">
+</header>
+<div class="slide-main">
+</div>
+<img class="deco" src="img/s23_01.webp" alt="" style="left:28.23%;top:2.68%;width:43.55%;height:94.64%;">
+<div class="slide-foot"><span></span><span class="page-no">23</span></div>
+<audio class="narration" preload="none" src="audio/s23.mp3"></audio>
+</section>
+<section class="slide" data-index="23" style="--fp:2.5;--f0:2.26;--f1:1.94;--f2:1.95;--f3:1.95;--lh:1.4;--title-y:15.0;--body-top:22.6">
+<header class="slide-head">
+<h1>健康保険と介護保険の歴史【１】</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">健康保険法(1922)：第一次大戦後不況の労働運動対策、 10人以上事業所
+</li>
+<li style="--i:1">国民健康保険法(1938)：昭和恐慌後の困窮する地方医療対策、任意加入
+</li>
+<li style="--i:2">国民健康保険法施行 (1958)と国民皆保険(1961)：健康保険加入義務化
+<ol class="bullets lv1">
+<li style="--i:3">国民健康保険：全員 5割負担、健康保険：自己負担無し、家族 5割負担
+</li>
+</ol>
+</li>
+<li style="--i:4">老人福祉法 (1963)：国民健康保険の本人負担3割、ホームヘルパー法制化
+</li>
+<li style="--i:5">老人医療費の無料化、高額療養制度創設、政府管掌健康保険国庫補助強化 (1973～1983)：前年の老人福祉法改正で 70歳以上対象、サロン化・社会的入院
+</li>
+<li style="--i:6">職域保険本人の自己負担導入 (1割、1984)：2割(1997)、3割(2003)引上
+</li>
+<li style="--i:7">高齢者保健福祉推進 10カ年計画 (ゴールドプラン)策定 (1989)
+</li>
+<li style="--i:8">介護保険制度発足 (2000)：社会的入院の解消への取組
+</li>
+<li style="--i:9">健康保険法等改正、診療報酬のマイナス改定 (2002)：高齢者医療負担の定率と定額選択制、診療報酬の本体部分-1.3%の初マイナス改定
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s24_01.webp" alt="" style="left:83.79%;top:5.32%;width:10.89%;height:21.82%;">
+<div class="slide-foot"><span></span><span class="page-no">24</span></div>
+<audio class="narration" preload="none" src="audio/s24.mp3"></audio>
+</section>
+<section class="slide" data-index="24" style="--fp:2.5;--f0:2.26;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.4;--title-y:15.0;--body-top:22.3">
+<header class="slide-head">
+<h1>健康保険と介護保険の歴史【２】</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">健康保険法等改正 (2003)：70歳未満窓口 3割負担
+</li>
+<li style="--i:1">被用者保険の総報酬制移行 (2003)、医療制度改革大綱の政府決定 (2005)
+</li>
+<li style="--i:2">介護保険法改正(2005)：要支援者への予防給付を創設
+</li>
+<li style="--i:3">後期高齢者医療制度発足 (2008)：給付過多分野の全体的管理移行
+</li>
+<li style="--i:4">医療保険制度改革法(2015)：国民健康保険の財政支援(全面総報酬割)、紹介状なし大病院受診への定額負担導入、国保組合の補助率見直し
+</li>
+<li style="--i:5">国民健康保険の財政運営が市町村から都道府県単位へ(2018)：財政支援
+</li>
+<li style="--i:6">医薬品費用の費用対効果評価による価格反映(2019)：薬価の適正価格の研究
+</li>
+<li style="--i:7">介護保険法改正(2021)：高所得者のサービス月額の引上
+</li>
+<li style="--i:8">薬価改定間隔見直し(2021)： 2年に1度→毎年(中間年改定)
+</li>
+<li style="--i:9">後期高齢者医療制度の負担割合強化：一定所得以上は1割から2割へ
+</li>
+<li style="--i:10">革新的医薬品等実用化支援基金の創設(2026～35)：欧米の反発により企業部分寄付金化
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s25_01.webp" alt="" style="left:82.07%;top:7.31%;width:12.36%;height:16.69%;">
+<div class="slide-foot"><span></span><span class="page-no">25</span></div>
+<audio class="narration" preload="none" src="audio/s25.mp3"></audio>
+</section>
+<section class="slide" data-index="25" style="--fp:2.5;--f0:2.5;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.36;--title-y:14.3;--body-top:22">
+<header class="slide-head">
+</header>
+<div class="slide-main">
+</div>
+<img class="deco" src="img/s26_01.webp" alt="" style="left:24.50%;top:1.42%;width:54.43%;height:96.77%;">
+<div class="slide-foot"><span></span><span class="page-no">26</span></div>
+<audio class="narration" preload="none" src="audio/s26.mp3"></audio>
+</section>
+<section class="slide" data-index="26" style="--fp:2.5;--f0:2.5;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.36;--title-y:14.3;--body-top:22">
+<header class="slide-head">
+</header>
+<div class="slide-main">
+</div>
+<img class="deco" src="img/s27_01.webp" alt="" style="left:9.36%;top:1.99%;width:78.93%;height:97.24%;">
+<div class="slide-foot"><span></span><span class="page-no">27</span></div>
+<audio class="narration" preload="none" src="audio/s27.mp3"></audio>
+</section>
+<section class="slide" data-index="27" style="--fp:2.5;--f0:2.7;--f1:2.31;--f2:1.95;--f3:1.95;--lh:1.54;--title-y:15.0;--body-top:24.1">
+<header class="slide-head">
+<h1>健康保険制度の負担</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">標準報酬月額 (健康保険)：所得による保険料、被扶養者も対象
+<ol class="bullets lv1">
+<li style="--i:1">国民健康保険には扶養認定がなく、家族人数分の保険料
+</li>
+</ol>
+</li>
+<li style="--i:2">介護費や医療費の所得別自己負担の強化
+<ol class="bullets lv1">
+<li style="--i:3">医療費は７０歳以上の現役並み所得者(住民税課税所得145万円以上)が３割負担、課税所得と世帯員数で７５歳以上でも２割負担(2022)
+</li>
+<li style="--i:4">介護費は同一世帯65歳以上世帯員の所得水準で負担上限額引上(2021)
+</li>
+</ol>
+</li>
+<li style="--i:5">高額療養費制度：ひと月と年間の医療費の上限、年齢や所得で異なる
+<ol class="bullets lv1">
+<li style="--i:6">世帯合算や多回数該当(複数制度該当で上限引下)、先進医療は対象外
+</li>
+<li style="--i:7">年間上限の導入(2026)：所得区分の細分化により負担の効率化
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s28_01.webp" alt="" style="left:78.59%;top:5.71%;width:13.22%;height:21.51%;">
+<div class="slide-foot"><span></span><span class="page-no">28</span></div>
+<audio class="narration" preload="none" src="audio/s28.mp3"></audio>
+</section>
+<section class="slide" data-index="28" style="--fp:2.5;--f0:2.48;--f1:2.12;--f2:1.95;--f3:1.95;--lh:1.4;--title-y:15.0;--body-top:22.8">
+<header class="slide-head">
+<h1>医療介護保険財政の改善【１】</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">報酬改定期間の見直し：短期化により財政再建や効率化、物価上昇
+<ol class="bullets lv1">
+<li style="--i:1">診療報酬改定(2年に一度)、薬価改定(毎年)、介護報酬改定(3年に一度)
+</li>
+<li style="--i:2">物価上昇による診療報酬の大幅改定： 2026年＋2.41％、2027年＋3.77％
+</li>
+</ol>
+</li>
+<li style="--i:3">診断群分類別包括評価(DPC)の導入：部分定額化による診療費抑制
+</li>
+<li style="--i:4">入院料の減額：月曜・午前退院減額(2012)など入院期間短縮化
+<ol class="bullets lv1">
+<li style="--i:5">看護職員と患者比率(7対1、10対1等)の平均在院日数要件の引下げ
+</li>
+<li style="--i:6">短期滞在手術基本料の導入(2000)と拡大、在宅医療の促進(2014)
+</li>
+</ol>
+</li>
+<li style="--i:7">後発医薬品利用促進：現状79％(2021) 、80％以上(2018)を目標
+</li>
+<li style="--i:8">リフィル処箋(2022)：病状安定者の処箋を反復利用促進
+</li>
+<li style="--i:9">健康保険の適用事業所の拡大：国保から健保へ、保険料増収
+<ol class="bullets lv1">
+<li style="--i:10">非正規雇用者の適用：所定労働時間が正社員の4分の3以上など
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s29_01.webp" alt="" style="left:81.96%;top:5.32%;width:12.34%;height:21.93%;">
+<div class="slide-foot"><span></span><span class="page-no">29</span></div>
+<audio class="narration" preload="none" src="audio/s29.mp3"></audio>
+</section>
+<section class="slide" data-index="29" style="--fp:2.5;--f0:2.81;--f1:2.4;--f2:2.03;--f3:1.95;--lh:1.56;--title-y:15.0;--body-top:26.6">
+<header class="slide-head">
+<h1>医療介護保険財政の改善【２】</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">医療費適正化計画：持続可能な医療制度を目標、６年単位
+<ol class="bullets lv1">
+<li style="--i:1">特定健康診断等予防推進、医療費等の数値目標による増加幅抑制
+</li>
+<li style="--i:2">長期入院病床の医療療養病床から介護保険施設等へ病床転換支援
+</li>
+</ol>
+</li>
+<li style="--i:3">地域間支援体制：医療費の地域間格差と財政安定化
+<ol class="bullets lv1">
+<li style="--i:4">国保保険者の都道府県移管(2018)と法定外一般会計繰入縮減
+</li>
+<li style="--i:5">介護保険の調整交付金：国と都道府県の公費補助、市町村の保険料拠出による都道府県単位の財政安定化基金、国保法定外一般会計繰入問題の回避
+</li>
+</ol>
+</li>
+<li style="--i:6">世界に比べ長い入院日数：社会的入院・サロン化と病状急変の相反
+<ol class="bullets lv1">
+<li style="--i:7">入院期間の短縮化・在宅療養の推進と軽度病状のセルフケア
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s30_01.webp" alt="" style="left:80.90%;top:5.32%;width:13.20%;height:23.47%;">
+<div class="slide-foot"><span></span><span class="page-no">30</span></div>
+<audio class="narration" preload="none" src="audio/s30.mp3"></audio>
+</section>
+<section class="slide" data-index="30" style="--fp:2.5;--f0:2.5;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.36;--title-y:14.3;--body-top:22">
+<header class="slide-head">
+</header>
+<div class="slide-main">
+</div>
+<img class="deco" src="img/s31_01.webp" alt="" style="left:6.19%;top:2.03%;width:87.62%;height:95.94%;">
+<div class="slide-foot"><span></span><span class="page-no">31</span></div>
+<audio class="narration" preload="none" src="audio/s31.mp3"></audio>
+</section>
+<section class="slide" data-index="31" style="--fp:2.5;--f0:2.7;--f1:2.31;--f2:1.95;--f3:1.95;--lh:1.48;--title-y:15.0;--body-top:26.6">
+<header class="slide-head">
+<h1>今後の医療介護政策の方向性</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">かかりつけ医：はしご受診による初診料・検査料増大抑制
+</li>
+<li style="--i:1">混合診療：特定療養費制度以外の部分の診療への拡大に関する議論
+<ol class="bullets lv1">
+<li style="--i:2">特定療養費制度(1984)：特定承認保険医療機関の高度先進医療と厚生大臣の定める評価・選定療養は特定療養費支給、高度先進医療部分は自費負担
+</li>
+<li style="--i:3">評価療養：先端医療、治験、保険適用療養の適用外使用
+</li>
+<li style="--i:4">選定療養：差額ベット代、予約診療、制限回数超の医療行為など
+</li>
+</ol>
+</li>
+<li style="--i:5">オンライン診療：受診機会の簡易化、診療や医療事務の効率化
+</li>
+<li style="--i:6">看護師・介護士等の人材確保：外国人候補者の受け入れ等
+</li>
+<li style="--i:7">介護被保険対象者の拡大：社会全体で介護支援の仕組みも検討
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s32_01.webp" alt="" style="left:79.36%;top:9.93%;width:11.93%;height:19.33%;">
+<div class="slide-foot"><span></span><span class="page-no">32</span></div>
+<audio class="narration" preload="none" src="audio/s32.mp3"></audio>
+</section>
+<section class="slide" data-index="32" style="--fp:2.5;--f0:2.7;--f1:2.31;--f2:1.95;--f3:1.95;--lh:1.54;--title-y:15.0;--body-top:26.6">
+<header class="slide-head">
+<h1>雇用労災対策（労災保険と雇用保険）</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">労働者災害補償保険：業務上の労働者の傷病等に対する保険給付
+<ol class="bullets lv1">
+<li style="--i:1">政府の強制保険で保険料は全額事業主負担、国庫負担可能だが現在なし
+</li>
+<li style="--i:2">給付の種類：療養補償給付、休業補償給付、障害補償給付、遺族補償給付、疾病補償給付、介護補償給付、二次健康診断等給付、葬祭給付
+</li>
+</ol>
+</li>
+<li style="--i:3">雇用保険：政府運営の強制保険で雇用主は強制適用、保険料は雇用主一部負担、国庫負担は求職者給付の4分の1(雇用情勢等が安定時は40分の1)
+<ol class="bullets lv1">
+<li style="--i:4">失業等給付 (求職者給付、就職促進給付、教育訓練給付、雇用継続給付)と雇用保険二事業 (雇用安定事業、能力開発事業)へ保険料使用
+</li>
+<li style="--i:5">公務員は非加入(退職手当)、雇用流動化（官民）の拡大と旧弊
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s33_01.webp" alt="" style="left:86.10%;top:8.90%;width:7.02%;height:15.09%;">
+<div class="slide-foot"><span></span><span class="page-no">33</span></div>
+<audio class="narration" preload="none" src="audio/s33.mp3"></audio>
+</section>
+<section class="slide" data-index="33" style="--fp:2.5;--f0:2.7;--f1:2.31;--f2:1.93;--f3:1.95;--lh:1.4;--title-y:15.0;--body-top:26.6">
+<header class="slide-head">
+<h1>雇用労災対策（雇用保険）</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">求職者給付：基本手当、技能習得手当
+<ol class="bullets lv1">
+<li style="--i:1">受給条件：離職前2年間に12か月以上の被保険者、倒産などは 6ヶ月
+</li>
+<li style="--i:2">一般離職者(契約期間満了・自己都合退職)は基本手当日額を90～150日間
+</li>
+<li style="--i:3">技能習得手当：公共職業訓練等を受けることで受給可能
+</li>
+</ol>
+</li>
+<li style="--i:4">雇用継続給付：雇用継続促進の高齢者継続・育児休業・介護休業給付
+</li>
+<li style="--i:5">雇用保険二事業： 失業等給付の給付減を目指す事業
+<ol class="bullets lv1">
+<li style="--i:6">雇用安定事業：新規就労や再就職の雇用促進、育児・介護休暇取得促進
+<ol class="bullets lv2">
+<li style="--i:7">ワンストップ型就労支援：ジョブカフェ、マザーズハローワーク
+</li>
+</ol>
+</li>
+<li style="--i:8">能力開発事業：教育訓練支援が中心、「私のしごと館」の赤字批判と雇用・能力開発機構(2011廃止)から高齢・障害・求職者雇用支援機構への移管
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s34_01.webp" alt="" style="left:76.71%;top:8.30%;width:12.34%;height:21.93%;">
+<div class="slide-foot"><span></span><span class="page-no">34</span></div>
+<audio class="narration" preload="none" src="audio/s34.mp3"></audio>
+</section>
+<section class="slide" data-index="34" style="--fp:2.5;--f0:2.34;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.3;--title-y:15.0;--body-top:23.0">
+<header class="slide-head">
+<h1>考察：不慮の出来事と助け合いについて</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<p class="body-p" style="--i:0">人生における不慮の出来事と助け合いの意義について、思いつくことを意見交換してみましょう。</p>
+<p class="body-p" style="--i:1;font-size:calc(3.47 * var(--fs, 1) * 1cqw)"><strong>　</strong></p>
+<ol class="bullets lv0">
+<li style="--i:2"><br><strong>　</strong><br><strong>　</strong><br><strong>　</strong><br><strong>　</strong><br><strong>　</strong>
+</li>
+</ol>
+<p class="body-p" style="--i:3;font-size:calc(1.94 * var(--fs, 1) * 1cqw)">発言得点の申請は、<a href="https://forms.gle/iTPvGSz4dniWGbZ27" target="_blank" rel="noopener">こちら</a>か授業中掲示のQRコードで。</p>
+<p class="body-p" style="--i:4;font-size:calc(1.94 * var(--fs, 1) * 1cqw)">※ 授業内の発言が認められていないのに申請をすると、</p>
+<p class="body-p" style="--i:5;font-size:calc(1.94 * var(--fs, 1) * 1cqw)">　　<u><strong><span class="red">授業妨害としてマイナス３０点</span></strong></u>される可能性があります</p>
+</div>
+</div>
+<img class="deco" src="img/s35_01.webp" alt="" style="left:81.53%;top:72.85%;width:11.60%;height:20.62%;">
+<div class="slide-foot"><span></span><span class="page-no">35</span></div>
+<audio class="narration" preload="none" src="audio/s35.mp3"></audio>
+</section>
+<section class="slide" data-index="35" style="--fp:2.5;--f0:2.8;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.5;--title-y:15.0;--body-top:28.0">
+<header class="slide-head">
+<h1>事後課題：必要な社会福祉について</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<p class="body-p" style="--i:0">今回の授業を受けて、特に重要と考える社会福祉について、その理由とともに、１つ挙げてください。</p>
+<p class="body-p" style="--i:1;font-size:calc(3.33 * var(--fs, 1) * 1cqw)"><strong>　</strong></p>
+<ol class="bullets lv0">
+<li class="blank" style="--i:2">
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s36_01.webp" alt="" style="left:82.74%;top:73.32%;width:11.30%;height:20.10%;">
+<div class="slide-foot"><span></span><span class="page-no">36</span></div>
+<audio class="narration" preload="none" src="audio/s36.mp3"></audio>
+<audio class="narration is-closing" preload="none" src="audio/close.mp3"></audio>
+</section>
+      <div class="hint" id="hint">← → で移動　F で全画面</div>
+    </div>
+  </div>
+  <div class="chrome">
+    <a class="back" href="../index.html">一覧</a>
+    <button type="button" id="prevBtn" aria-label="前のスライド">前</button>
+    <div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
+    <div class="counter" id="counter">1 / 36</div>
+    <button type="button" id="audioBtn" aria-pressed="false">音声オフ</button>
+    <button type="button" id="nextBtn" aria-label="次のスライド">次</button>
+  </div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const total = slides.length;
+      const counter = document.getElementById("counter");
+      const progressBar = document.getElementById("progressBar");
+      const audioBtn = document.getElementById("audioBtn");
+      let index = 0;
+      let audioOn = false;
+
+      /* frames:begin */
+      // 図解のコマ。頁ごとに、今どのコマを見せているかと、自動で進めるための状態を持つ
+      const frameSets = new Map();
+      slides.forEach(function (slide) {
+        const box = slide.querySelector(".frames");
+        if (!box) return;
+        const images = Array.from(box.querySelectorAll(".frame"));
+        const set = {
+          at: 0,
+          last: images.length - 1,
+          audios: Array.from(box.querySelectorAll(".frame-audio")),
+          run: 0,        // 再生を始めるか止めるたびに増やし、前の再生の続きが動かないようにする
+          timer: 0,
+          lead: false,   // 図解の前の台本を読んでいる間
+          finished: false,
+        };
+        set.show = function (at) {
+          set.at = at;
+          set.finished = false;
+          images.forEach(function (image, number) { image.classList.toggle("is-on", number === at); });
+          box.querySelector(".frame-no").textContent = images.length > 1 ? (at + 1) + " / " + images.length : "";
+        };
+        set.halt = function () {
+          set.run += 1;
+          set.lead = false;
+          window.clearTimeout(set.timer);
+        };
+        box.addEventListener("click", function () { stepFrame(1); });
+        frameSets.set(slide, set);
+      });
+
+      // 台本の音声、コマごとの音声、終わりのチャイムの順に再生し、コマを自動で進める
+      function playFrames(slide, skipLead) {
+        const set = frameSets.get(slide);
+        set.halt();
+        const run = set.run;
+        const lead = skipLead ? [] : Array.from(slide.querySelectorAll("audio.narration:not(.is-closing)"));
+        const closing = Array.from(slide.querySelectorAll("audio.is-closing"));
+        const play = function (track, next) {
+          track.onended = function () { if (set.run === run) next(); };
+          const playing = track.play();
+          if (playing && playing.catch) playing.catch(function () {});
+        };
+        const playList = function (list, next) {
+          if (!list.length) { next(); return; }
+          play(list[0], function () { playList(list.slice(1), next); });
+        };
+        const playFrame = function () {
+          set.lead = false;
+          const audio = set.audios[set.at];
+          play(audio, function () {
+            set.timer = window.setTimeout(function () {
+              if (set.run !== run) return;
+              if (set.at < set.last) { set.show(set.at + 1); playFrame(); return; }
+              set.finished = true;
+              playList(closing, function () {});
+            }, parseFloat(audio.dataset.pause) * 1000);
+          });
+        };
+        if (set.finished) set.show(0);
+        set.lead = lead.length > 0;
+        playList(lead, playFrame);
+      }
+
+      // コマを1つ進める・戻す。これ以上動かせないときは false を返し、頁の移動に任せる
+      function stepFrame(delta) {
+        const slide = slides[index];
+        const set = frameSets.get(slide);
+        if (!set) return false;
+        const skipping = set.lead && delta > 0;  // 台本の途中で進めたら、最初のコマの説明へ移る
+        const at = skipping ? set.at : set.at + delta;
+        if (at < 0 || at > set.last) return false;
+        pauseMedia(slide);
+        set.show(at);
+        hideHint();
+        if (audioOn) playFrames(slide, true);
+        return true;
+      }
+
+      /* frames:end */
+      // 表が元の枠より高くなるときは、文字を少しずつ縮める
+      function fitTable(box) {
+        let scale = 1;
+        box.style.setProperty("--ts", 1);
+        while (box.firstElementChild.offsetHeight > box.clientHeight + 2 && scale > 0.6) {
+          scale -= 0.02;
+          box.style.setProperty("--ts", scale.toFixed(2));
+        }
+      }
+
+      // 頁内スクロールを出さないための調整。行間、文字の順に、収まるところまでだけ縮める。
+      function fitSlide(slide) {
+        const title = slide.querySelector(".slide-head h1");
+        const main = slide.querySelector(".slide-main");
+        const body = main && main.querySelector(".content-col");
+
+        if (title) {
+          const oneLine = function () {
+            return title.offsetHeight < parseFloat(getComputedStyle(title).fontSize) * 1.25 * 1.5;
+          };
+          let scale = 1;
+          while (!oneLine() && scale > 0.8) {
+            scale -= 0.04;
+            slide.style.setProperty("--hs", scale.toFixed(2));
+          }
+          if (!oneLine()) slide.style.removeProperty("--hs");
+        }
+        slide.querySelectorAll(".table-box").forEach(fitTable);
+        if (!body) return;
+
+        // 2回目以降も元の行間から調整し直せるように、最初の値を控えておく
+        if (!slide.dataset.line) slide.dataset.line = slide.style.getPropertyValue("--lh") || "1.36";
+        const baseLine = parseFloat(slide.dataset.line);
+        const apply = function (line, scale) {
+          slide.style.setProperty("--lh", line.toFixed(2));
+          slide.style.setProperty("--fs", scale.toFixed(2));
+        };
+        const overflows = function () {
+          return main.scrollHeight > main.clientHeight + 1;
+        };
+        const images = Array.from(slide.querySelectorAll("img.deco"));
+        const covered = function () {
+          if (!images.length) return false;
+          const range = document.createRange();
+          range.selectNodeContents(body);
+          const boxes = images.map(function (image) { return image.getBoundingClientRect(); });
+          return Array.from(range.getClientRects()).some(function (text) {
+            // 要素の枠ではなく、文字の行だけを見る
+            if (text.height > main.clientHeight * 0.16) return false;
+            return boxes.some(function (box) {
+              const dx = Math.min(box.right, text.right) - Math.max(box.left, text.left);
+              const dy = Math.min(box.bottom, text.bottom) - Math.max(box.top, text.top);
+              return dx > box.width * 0.08 && dy > text.height * 0.25;
+            });
+          });
+        };
+        // steps を順に試し、条件が消えた最初の値を使う
+        const settle = function (problem, line, scale, floor) {
+          const start = [line, scale];
+          while (problem()) {
+            if (line > 1.24) line -= 0.04;
+            else scale -= 0.02;
+            if (scale < floor) { apply(start[0], start[1]); return null; }
+            apply(line, scale);
+          }
+          return [line, scale];
+        };
+
+        slide.style.setProperty("--shift", 0);
+        apply(baseLine, 1);
+        const fitted = settle(overflows, baseLine, 1, 0.55) || [baseLine, 1];
+        // 飾り画像が文字に掛かる頁は、本文を少し下げるか、少し縮めれば離れる場合だけ動かす
+        for (let shift = 0; shift <= 5; shift += 1) {
+          slide.style.setProperty("--shift", shift);
+          if (overflows()) break;
+          if (!covered()) return;
+        }
+        slide.style.setProperty("--shift", 0);
+        settle(covered, fitted[0], fitted[1], Math.max(0.55, fitted[1] - 0.12));
+      }
+
+      // data-playlist のある動画は、同じ枠の中で順に再生し、最後まで流れたら最初に戻す
+      document.querySelectorAll("video[data-playlist]").forEach(function (video) {
+        const list = JSON.parse(video.dataset.playlist);
+        let position = 0;
+        video.rewindList = function () {
+          if (position === 0) return;
+          position = 0;
+          video.src = list[0];
+        };
+        video.addEventListener("ended", function (event) {
+          if (position + 1 >= list.length) { video.rewindList(); return; }
+          position += 1;
+          video.src = list[position];
+          video.play().catch(function () {});
+          // 次があるうちは「終わった」ことにしない（終わりのチャイムなどへ進ませない）
+          event.stopImmediatePropagation();
+        });
+      });
+
+      function pauseMedia(slide) {
+        /* frames:begin */
+        if (frameSets.has(slide)) frameSets.get(slide).halt();
+        slide.querySelectorAll(".frame-audio").forEach(function (el) { el.pause(); if (el.currentTime) el.currentTime = 0; });
+        /* frames:end */
+        slide.querySelectorAll("video, audio").forEach(function (el) {
+          el.pause();
+          if (el.classList.contains("narration")) el.currentTime = 0;
+          if (el.rewindList) el.rewindList();
+        });
+      }
+
+      function playNarration(slide) {
+        if (!audioOn) return;
+        /* frames:begin */
+        if (frameSets.has(slide)) { playFrames(slide); return; }
+        /* frames:end */
+        // 台本の音声、同じ頁の動画、終わりのチャイムの順に再生する
+        const pick = function (selector) { return Array.from(slide.querySelectorAll(selector)); };
+        const tracks = pick("audio.narration:not(.is-closing)")
+          .concat(pick(".media-col video"), pick("audio.is-closing"));
+        let cursor = 0;
+        function playNext() {
+          if (!audioOn || cursor >= tracks.length) return;
+          const track = tracks[cursor];
+          cursor += 1;
+          track.onended = playNext;
+          const playing = track.play();
+          if (playing && playing.catch) playing.catch(function () {});
+        }
+        playNext();
+      }
+
+      function setAudioOn(next) {
+        audioOn = next;
+        audioBtn.setAttribute("aria-pressed", audioOn ? "true" : "false");
+        audioBtn.textContent = audioOn ? "音声オン" : "音声オフ";
+        const current = slides[index];
+        if (!current) return;
+        if (audioOn) playNarration(current);
+        else pauseMedia(current);
+      }
+
+      function hideHint() {
+        document.getElementById("hint").classList.add("is-hidden");
+      }
+
+      function show(next) {
+        if (next < 0 || next >= total || next === index) return;
+        const current = slides[index];
+        pauseMedia(current);
+        current.classList.add("is-leaving");
+        current.classList.remove("is-active");
+        slides[next].classList.remove("is-leaving");
+        /* frames:begin */
+        // 次の頁から戻ったときは最後のコマ、それ以外は最初のコマから
+        if (frameSets.has(slides[next])) {
+          const set = frameSets.get(slides[next]);
+          set.show(next === index - 1 && !audioOn ? set.last : 0);
+        }
+        /* frames:end */
+        hideHint();
+        slides[next].classList.add("is-active");
+        index = next;
+        counter.textContent = (index + 1) + " / " + total;
+        progressBar.style.width = (((index + 1) / total) * 100) + "%";
+        try { history.replaceState(null, "", "#" + (index + 1)); } catch (error) {}
+        playNarration(slides[index]);
+        window.setTimeout(function () {
+          current.classList.remove("is-leaving");
+        }, 450);
+      }
+
+      /* frames:begin */
+      [["prevBtn", -1], ["nextBtn", 1]].forEach(function (item) {
+        document.getElementById(item[0]).addEventListener("click", function (event) {
+          if (stepFrame(item[1])) event.stopImmediatePropagation();
+        });
+      });
+      /* frames:end */
+      document.getElementById("prevBtn").addEventListener("click", function () { show(index - 1); });
+      document.getElementById("nextBtn").addEventListener("click", function () { show(index + 1); });
+      audioBtn.addEventListener("click", function () { setAudioOn(!audioOn); });
+
+      document.addEventListener("keydown", function (event) {
+        const tag = (event.target && event.target.tagName) || "";
+        if (tag === "INPUT" || tag === "TEXTAREA") return;
+        /* frames:begin */
+        const delta = { ArrowRight: 1, PageDown: 1, " ": 1, ArrowLeft: -1, PageUp: -1 }[event.key];
+        if (delta && stepFrame(delta)) { event.preventDefault(); return; }
+        /* frames:end */
+        if (event.key === "ArrowRight" || event.key === "PageDown" || event.key === " ") {
+          event.preventDefault();
+          show(index + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          show(index - 1);
+        } else if (event.key === "Home") {
+          event.preventDefault();
+          show(0);
+        } else if (event.key === "End") {
+          event.preventDefault();
+          show(total - 1);
+        } else if (event.key === "f" || event.key === "F") {
+          if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(function () {});
+          } else {
+            document.exitFullscreen().catch(function () {});
+          }
+        }
+      });
+
+      const capture = new URLSearchParams(location.search).get("capture");
+      if (capture) {
+        document.body.classList.add("is-capture");
+        const layer = new URLSearchParams(location.search).get("layer");
+        if (layer) document.body.classList.add("is-layer-" + layer);
+        index = Math.min(total - 1, Math.max(0, (parseInt(capture, 10) || 1) - 1));
+        // PDF や動画に、再生ボタンが写り込まないようにする
+        document.querySelectorAll("video").forEach(function (video) { video.controls = false; });
+      } else {
+        // 再読み込みしても、見ていた頁に戻る
+        const saved = parseInt(location.hash.slice(1), 10);
+        if (saved >= 1 && saved <= total) index = saved - 1;
+        window.setTimeout(hideHint, 5000);
+      }
+      slides.forEach(fitSlide);
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(function () { slides.forEach(fitSlide); });
+      }
+      slides.forEach(function (slide, slideIndex) {
+        slide.classList.toggle("is-active", slideIndex === index);
+      });
+      if (counter) counter.textContent = (index + 1) + " / " + total;
+      progressBar.style.width = (total ? (((index + 1) / total) * 100) : 0) + "%";
+    })();
+  </script>
+  <p class="below"><span class="turn">横向きにすると大きく見えます。</span><a href="2-11.pdf">配布用PDF</a><a href="../index.html#credit">出典</a></p>
+  <script src="../public.js"></script>
+</body>
+</html>

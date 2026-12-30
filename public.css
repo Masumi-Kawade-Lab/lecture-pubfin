@@ -1,0 +1,19 @@
+/* 公開用に足した部品（スライド本体の見た目は各講の index.html） */
+.chrome a.back{color:#d5ddd8;font-size:14px;padding:8px 6px;white-space:nowrap}
+.chrome button{white-space:nowrap}
+.slide .credit{position:absolute;left:0;right:0;bottom:2.2cqh;margin:0;font-size:1.45cqw;color:var(--muted)}
+.below{margin:0;display:flex;flex-wrap:wrap;gap:4px 18px;justify-content:center;color:#d5ddd8;font-size:13px}
+.below a{color:#d5ddd8;padding:4px 0}
+.turn{display:none}
+.viewport{width:min(100%,calc((100dvh - 104px)*16/9));max-height:calc(100dvh - 104px)}
+.chrome{width:min(100%,calc((100dvh - 104px)*16/9));min-width:min(100%,340px)}
+@media (max-width:600px) and (orientation:portrait){.turn{display:block;width:100%;text-align:center}}
+@media (max-height:480px){
+  body{padding:4px;gap:4px}
+  .below{display:none}
+  .viewport,.chrome{width:min(100%,calc((100dvh - 56px)*16/9))}
+  .viewport{max-height:calc(100dvh - 56px)}
+}
+@media print{.below{display:none}}
+.soon{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:2.4cqw;line-height:1.8;border:1px solid var(--line,#cfc8ba)}
+.soon a{color:#174a8b}

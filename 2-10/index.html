@@ -1,0 +1,2062 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>財政Ⅱ 第１０講 主要政策・社会福祉</title>
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="../public.css">
+  <style>
+    :root {
+      --paper: #f6f3ec;
+      --paper-deep: #efeae0;
+      --ink: #1c2830;
+      --ink-soft: #3d4c56;
+      --muted: #6b7780;
+      --line: #d9d1c3;
+      --accent: #2c5f66;
+      --accent-soft: #d7e6e4;
+      --gold: #a7844a;
+      --red: #c8201c;
+      --blue: #1f4fc4;
+      --shadow: 0 24px 60px rgba(12, 18, 22, 0.28);
+      --stage: #141b1f;
+      --radius: 18px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--stage);
+      color: var(--ink);
+      font-family: "Yu Gothic Medium", "Yu Gothic", "YuGothic", "Hiragino Sans", "Meiryo", sans-serif;
+      font-weight: 500;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 12px;
+      overflow: hidden;
+    }
+
+    .viewport {
+      width: min(100%, calc((100dvh - 72px) * 16 / 9));
+      max-height: calc(100dvh - 72px);
+      aspect-ratio: 16 / 9;
+      position: relative;
+    }
+
+    .deck {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      background: var(--paper);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    /* 文字も余白もスライドの幅に対する割合（cqw）で決める。画面の大きさが変わっても比率は同じ。
+       cqw は余白を除いた幅で計算されるので、.slide 自体には padding を付けない。
+       --f0 などは元の PowerPoint の文字サイズ、--fs と --lh は下の fitSlide() が調整する。 */
+    .slide {
+      container-type: size;
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--paper);
+      opacity: 0;
+      transform: translateX(28px);
+      pointer-events: none;
+      transition: opacity 0.45s var(--ease), transform 0.45s var(--ease);
+    }
+
+    .slide.is-active {
+      opacity: 1;
+      transform: none;
+      pointer-events: auto;
+      z-index: 2;
+    }
+
+    .slide.is-leaving {
+      opacity: 0;
+      transform: translateX(-22px);
+    }
+
+    .slide-kicker {
+      margin: 0 0 0.3em;
+      color: var(--accent);
+      letter-spacing: 0.16em;
+      font-size: 2cqw;
+      font-weight: 700;
+    }
+
+    .slide h1 {
+      margin: 0;
+      font-family: "Yu Mincho Demibold", "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "MS PMincho", serif;
+      font-weight: 600;
+      font-size: calc(var(--hf, 3.7) * var(--hs, 1) * 1cqw);
+      line-height: 1.25;
+      color: var(--ink);
+      letter-spacing: 0.02em;
+      word-break: auto-phrase;
+    }
+
+    .slide-rule {
+      width: 5.4cqw;
+      height: 0.22cqw;
+      margin: 0.5cqw 0 0;
+      background: linear-gradient(90deg, var(--gold), transparent);
+      border: 0;
+    }
+
+    /* 題名の高さと本文の始まりは、元のスライドの位置に合わせる */
+    .slide-head {
+      flex: none;
+      min-height: calc(var(--body-top, 22) * 1cqh);
+      padding-top: max(2.4cqh, calc(var(--title-y, 14.3) * 1cqh - var(--hf, 3.7) * 0.65cqw));
+      padding-bottom: 1cqh;
+    }
+
+    .slide-head, .slide-main {
+      margin-left: 4.4%;
+      margin-right: 3.8%;
+    }
+
+    .slide-main {
+      flex: 1;
+      min-height: 0;
+      padding-top: calc(var(--shift, 0) * 1cqh);
+      margin-bottom: 6cqh;
+    }
+
+    /* 小さな題名を図の端に重ねてある頁では、題名を図の上に出す */
+    .slide.small-title .slide-head { position: relative; z-index: 4; pointer-events: none; }
+
+    .slide.media-side .slide-head,
+    .slide.media-side .slide-main { margin-right: var(--text-right, 52%); }
+
+    .slide.media-below .slide-main { margin-bottom: calc((100 - var(--media-top)) * 1cqh + 1cqh); }
+
+    .slide .deco {
+      position: absolute;
+      object-fit: contain;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .slide .deco.is-flipped { scale: -1 1; }
+
+    .slide .deco.is-soft {
+      mask-image:
+        linear-gradient(to right, transparent, #000 var(--soft), #000 calc(100% - var(--soft)), transparent),
+        linear-gradient(to bottom, transparent, #000 var(--soft), #000 calc(100% - var(--soft)), transparent);
+      mask-composite: intersect;
+    }
+
+    .slide .deco-label {
+      position: absolute;
+      z-index: 4;
+      translate: -50% -50%;
+      font-size: calc(var(--f, 1) * 1.15cqw);
+      font-weight: 700;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .body-p, .bullets li {
+      color: var(--ink);
+      line-height: var(--lh, 1.36);
+      line-break: strict;
+      overflow-wrap: anywhere;
+    }
+
+    .body-p {
+      margin: 0 0 0.12em;
+      font-size: calc(var(--fp) * var(--fs, 1) * 1cqw);
+      white-space: pre-wrap;
+    }
+
+    .bullets {
+      margin: 0;
+      padding-left: calc(var(--f0) * var(--fs, 1) * 1.35cqw);
+    }
+
+    .bullets.lv1 { padding-left: calc(var(--f1) * var(--fs, 1) * 1.5cqw); }
+    .bullets.lv2 { padding-left: calc(var(--f2) * var(--fs, 1) * 1.8cqw); }
+    .bullets.lv3 { padding-left: calc(var(--f3) * var(--fs, 1) * 1.6cqw); }
+
+    .bullets li { margin: 0; }
+    .bullets.lv0 > li { font-size: calc(var(--f0) * var(--fs, 1) * 1cqw); }
+    .bullets.lv1 > li { font-size: calc(var(--f1) * var(--fs, 1) * 1cqw); }
+    .bullets.lv2 > li { font-size: calc(var(--f2) * var(--fs, 1) * 1cqw); }
+    .bullets.lv3 > li { font-size: calc(var(--f3) * var(--fs, 1) * 1cqw); }
+    .bullets.lv0 > li + li { margin-top: 0.14em; }
+    .body-p + .bullets, .bullets + .body-p { margin-top: calc(var(--fp) * var(--fs, 1) * 0.3cqw); }
+
+    /* 表。元のスライドの位置と列の幅に合わせ、入りきらないときは fitTable() が文字を縮める */
+    .table-box {
+      position: absolute;
+      z-index: 2;
+      font-size: calc(var(--f, 1.6) * var(--ts, 1) * 1cqw);
+    }
+
+    .table-flow {
+      margin: 0.6cqw 0;
+      font-size: calc(var(--fp) * var(--fs, 1) * 0.8cqw);
+    }
+
+    .slide table {
+      width: 100%;
+      border-collapse: collapse;
+      background: rgba(255, 255, 255, 0.6);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.25;
+    }
+
+    .table-box table { height: 100%; }
+    .slide :is(th, td) { padding: 0.1em 0.4em; border: 1px solid #b9b2a4; text-align: left; font-weight: 500; }
+    .slide th { background: var(--accent-soft); font-weight: 700; }
+    .slide :is(th, td).center { text-align: center; }
+    .slide :is(th, td).right { text-align: right; }
+
+    /* 番号だけの行（学生の考えを書き込む欄） */
+    .bullets li.blank { min-height: 1.75em; }
+
+    ol.bullets.lv0 { list-style-type: decimal; }
+    ol.bullets.lv1 { list-style-type: lower-alpha; }
+    ol.bullets.lv2 { list-style-type: lower-roman; }
+    ol.bullets.lv3 { list-style-type: decimal; }
+
+    .bullets > li::marker { color: var(--accent); }
+
+    .red { color: var(--red); }
+    .blue { color: var(--blue); }
+    a .red, a .blue { color: inherit; }
+
+    /* 数式画像は文字と同じ行に置き、文字の大きさに合わせて伸び縮みさせる */
+    .formula {
+      display: inline-block;
+      width: auto;
+      margin: -0.25em 0.2em;
+      vertical-align: middle;
+    }
+
+    .flow {
+      list-style: none;
+      display: flex;
+      align-items: stretch;
+      gap: 0;
+      margin: 0.9cqw 0 1.2cqw;
+      padding: 0;
+    }
+
+    .flow-step {
+      flex: 1 1 0;
+      min-width: 0;
+      margin-left: -1cqw;
+      padding: 1.5cqw 1.6cqw 1.5cqw 2.4cqw;
+      background: var(--accent-soft);
+      color: var(--ink);
+      text-align: center;
+      clip-path: polygon(0 0, calc(100% - 1.8cqw) 0, 100% 50%, calc(100% - 1.8cqw) 100%, 0 100%, 1.8cqw 50%);
+    }
+
+    .flow-step:first-child {
+      margin-left: 0;
+      padding-left: 1cqw;
+      clip-path: polygon(0 0, calc(100% - 1.8cqw) 0, 100% 50%, calc(100% - 1.8cqw) 100%, 0 100%);
+    }
+
+    .flow-step:nth-child(even) { background: #e7efe4; }
+
+    .flow-title {
+      display: block;
+      font-weight: 700;
+      font-size: 1.85cqw;
+      line-height: 1.3;
+    }
+
+    .flow-time {
+      display: block;
+      margin-top: 0.18em;
+      color: var(--accent);
+      font-size: 1.85cqw;
+      font-weight: 700;
+    }
+
+    .media-col {
+      display: flex;
+      flex-direction: column;
+      gap: 1cqw;
+    }
+
+    .slide:not(.slide--title) .media-col {
+      position: absolute;
+      z-index: 2;
+    }
+
+    .media-col img, .media-col video {
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+      object-fit: contain;
+      border-radius: 0.6cqw;
+      background: #fff;
+      box-shadow: 0 0.5cqw 1.2cqw rgba(28, 40, 48, 0.08);
+    }
+
+    /* frames:begin */
+    /* 図解のコマ。同じ枠に重ね、is-on の1枚だけを見せる */
+    .frames {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      border-radius: 0.6cqw;
+      background: #fff;
+      box-shadow: 0 0.5cqw 1.2cqw rgba(28, 40, 48, 0.08);
+      cursor: pointer;
+    }
+
+    .media-col .frame {
+      position: absolute;
+      inset: 0;
+      height: 100%;
+      border-radius: inherit;
+      box-shadow: none;
+      visibility: hidden;
+    }
+
+    .media-col .frame.is-on { visibility: inherit; }
+
+    .frame-no {
+      position: absolute;
+      top: 100%;
+      right: 0;
+      margin-top: 0.3cqw;
+      color: var(--muted);
+      font-size: 1.1cqw;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    body.is-capture .frame-no { display: none; }
+
+    @media print { .frame-no { display: none; } }
+
+    /* frames:end */
+    .narration { display: none; }
+
+    .slide-foot {
+      position: absolute;
+      left: 4.4%;
+      right: 4.4%;
+      bottom: 1.6cqh;
+      display: flex;
+      justify-content: space-between;
+      gap: 2cqw;
+      color: var(--muted);
+      font-size: 1.35cqw;
+      line-height: 1.3;
+    }
+
+    .slide.media-side .slide-foot { right: var(--text-right, 52%); }
+
+    .slide--title {
+      justify-content: center;
+      text-align: center;
+      background:
+        radial-gradient(circle at 12% 18%, rgba(44, 95, 102, 0.08), transparent 32%),
+        radial-gradient(circle at 88% 82%, rgba(167, 132, 74, 0.10), transparent 28%),
+        var(--paper);
+    }
+
+    .slide--title h1 { font-size: 6cqw; }
+
+    .slide--title .slide-rule { margin: 0.8cqw auto; }
+
+    .slide--title .subtitle {
+      margin: 0.4em 0 0;
+      font-size: 2.9cqw;
+      line-height: 1.4;
+      color: var(--ink-soft);
+      word-break: auto-phrase;
+    }
+
+    .slide--title .meta {
+      margin: 0.7em 0 0;
+      color: var(--ink-soft);
+      font-size: 2.1cqw;
+    }
+
+    .slide--title .media-col {
+      margin-top: 2cqw;
+      flex-direction: row;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .slide--title .media-col img {
+      flex: none;
+      width: auto;
+      max-width: 22%;
+      height: 19cqh;
+      box-shadow: none;
+      background: transparent;
+    }
+
+    .slide.is-active h1,
+    .slide.is-active .slide-kicker,
+    .slide.is-active .subtitle,
+    .slide.is-active .meta,
+    .slide.is-active .slide-rule {
+      animation: rise 0.55s var(--ease) both;
+    }
+
+    .slide.is-active .slide-kicker { animation-delay: 0.04s; }
+    .slide.is-active h1 { animation-delay: 0.10s; }
+    .slide.is-active .slide-rule { animation-delay: 0.18s; }
+    .slide.is-active .subtitle,
+    .slide.is-active .meta { animation-delay: 0.22s; }
+
+    .slide.is-active .body-p,
+    .slide.is-active .bullets li,
+    .slide.is-active .media-col > *,
+    .slide.is-active .deco,
+    .slide.is-active .deco-label,
+    .slide.is-active .table-box,
+    .slide.is-active .flow-step {
+      animation: rise 0.5s var(--ease) both;
+      animation-delay: calc(0.18s + var(--i, 0) * 0.07s);
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    .chrome {
+      width: min(100%, calc((100dvh - 72px) * 16 / 9));
+      height: 44px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 4px;
+      z-index: 5;
+    }
+
+    .chrome button {
+      appearance: none;
+      border: 1px solid #4d5c64;
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--ink);
+      border-radius: 999px;
+      min-width: 42px;
+      height: 36px;
+      padding: 0 12px;
+      cursor: pointer;
+      font: inherit;
+    }
+
+    .chrome button:hover { background: #fff; }
+
+    .progress {
+      flex: 1;
+      height: 4px;
+      background: #314047;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress > span {
+      display: block;
+      height: 100%;
+      width: 0;
+      background: var(--accent);
+      transition: width 0.35s var(--ease);
+    }
+
+    .counter {
+      min-width: 64px;
+      text-align: right;
+      color: #d5ddd8;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hint {
+      position: absolute;
+      top: 12px;
+      right: 16px;
+      color: var(--muted);
+      font-size: 12px;
+      z-index: 5;
+      transition: opacity 0.6s;
+    }
+
+    .hint.is-hidden { opacity: 0; }
+
+    .tts-script { display: none !important; }
+
+    a { color: var(--accent); }
+
+    @media (max-width: 800px) {
+      .hint { display: none; }
+    }
+
+    /* ブラウザの印刷で、全頁を1頁1枚で出す */
+    @media print {
+      @page { size: 13.333in 7.5in; margin: 0; }
+      html, body { display: block; height: auto; padding: 0; overflow: visible; background: none; }
+      .viewport, .deck { width: auto; height: auto; max-height: none; aspect-ratio: auto; overflow: visible; }
+      .deck { border-radius: 0; box-shadow: none; }
+      .chrome, .hint { display: none; }
+      .slide, .slide.is-active {
+        position: relative;
+        inset: auto;
+        width: 13.333in;
+        height: 7.5in;
+        opacity: 1;
+        transform: none;
+        break-after: page;
+        break-inside: avoid;
+        overflow: hidden;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+      }
+      .slide * { animation: none !important; transition: none !important; }
+    }
+
+    body.is-capture {
+      padding: 0;
+      background: var(--paper);
+    }
+
+    body.is-capture .chrome,
+    body.is-capture .hint { display: none; }
+
+    body.is-capture .viewport {
+      width: 1920px;
+      height: 1080px;
+      max-height: none;
+    }
+
+    /* MP4 では動画をこの枠に重ねるので、角を丸めない */
+    body.is-capture .slide:not(.slide--title) .media-col > * { border-radius: 0; }
+
+    body.is-capture .deck { border-radius: 0; box-shadow: none; }
+
+    body.is-capture .slide,
+    body.is-capture .slide * {
+      animation: none !important;
+      transition: none !important;
+    }
+
+    /* MP4 の出だし用に、文字を隠した画像を撮る（0: 題名も本文も隠す、1: 本文だけ隠す） */
+    body.is-layer-0 .slide :is(h1, .slide-kicker, .slide-rule),
+    body:is(.is-layer-0, .is-layer-1) .slide :is(.content-col, .subtitle, .meta, .deco, .deco-label, .table-box),
+    body:is(.is-layer-0, .is-layer-1) .slide--title .media-col { visibility: hidden; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .slide, .progress > span { transition: none; }
+      .slide.is-active h1,
+      .slide.is-active .slide-kicker,
+      .slide.is-active .subtitle,
+      .slide.is-active .meta,
+      .slide.is-active .slide-rule,
+      .slide.is-active .body-p,
+      .slide.is-active .bullets li,
+      .slide.is-active .media-col > *,
+      .slide.is-active .deco,
+      .slide.is-active .deco-label,
+      .slide.is-active .table-box,
+      .slide.is-active .flow-step { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="viewport">
+    <div class="deck" id="deck">
+<section class="slide slide--title" data-index="0" style="--fp:2.5;--f0:2.5;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.36;--title-y:33.8;--body-top:61.5">
+<p class="slide-kicker">財政学Ⅱ</p>
+<h1>第１０講</h1>
+<hr class="slide-rule">
+<p class="subtitle">主要政策・社会福祉</p>
+<p class="meta">担当：川出 真清</p>
+<div class="media-col">
+<img src="img/s01_01.webp" alt="" style="--i:0">
+</div>
+<audio class="narration" preload="none" src="audio/open.mp3"></audio>
+<p class="credit">音声：VOICEVOX Nemo　イラスト：いらすとや</p>
+</section>
+<section class="slide" data-index="1" style="--fp:2.7;--f0:2.8;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.5;--title-y:15.0;--body-top:28.0">
+<header class="slide-head">
+<h1>事前課題：生活の安全と費用について</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<p class="body-p" style="--i:0">生活の安全に費用がかかった経験を挙げ、その感想を述べてください。</p>
+<p class="body-p" style="--i:1;font-size:calc(3.33 * var(--fs, 1) * 1cqw)"><strong>　</strong></p>
+<ol class="bullets lv0">
+<li class="blank" style="--i:2">
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s02_01.webp" alt="" style="left:85.25%;top:79.81%;width:7.66%;height:13.62%;">
+<div class="slide-foot"><span></span><span class="page-no">2</span></div>
+<audio class="narration" preload="none" src="audio/s02.mp3"></audio>
+</section>
+<section class="slide" data-index="2" style="--fp:2.5;--f0:2.7;--f1:2.31;--f2:1.93;--f3:1.95;--lh:1.56;--title-y:15.0;--body-top:26.6">
+<header class="slide-head">
+<h1>防衛の全体像と予算</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">防衛の役割：外国侵略の未然防止と自衛活動、国外での平和活動協力、災害派遣、感染症防止協力
+<ol class="bullets lv1">
+<li style="--i:1">一般職公務員規模の自衛官：22.3万人の定員充足率90％(2024)で減少傾向
+</li>
+<li style="--i:2">高度兵器への対応装備拡充、基地周辺対策
+</li>
+</ol>
+</li>
+<li style="--i:3">当初予算規模は9兆円(2026)で、上昇の一途
+<ol class="bullets lv1">
+<li style="--i:4">沿岸国境警備：国土交通省所管海上保安庁の国境警備強化
+<ol class="bullets lv2">
+<li style="--i:5">隣国警備：尖閣諸島、小笠原諸島周辺、宗谷海峡・北方領土周辺海域
+</li>
+</ol>
+</li>
+<li style="--i:6">米国との相互防衛協定に基づく日本側負担(思いやり予算)の増額要求
+</li>
+<li style="--i:7">シーレーン防衛など「自由で開かれたインド太平洋」の必要性
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s03_01.webp" alt="" style="left:83.15%;top:4.37%;width:13.12%;height:20.29%;">
+<div class="slide-foot"><span></span><span class="page-no">3</span></div>
+<audio class="narration" preload="none" src="audio/s03.mp3"></audio>
+</section>
+<section class="slide" data-index="3" style="--fp:2.5;--f0:2.5;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.36;--title-y:14.3;--body-top:2.2">
+<header class="slide-head">
+</header>
+<div class="slide-main">
+</div>
+<img class="deco" src="img/s04_01.webp" alt="" style="left:12.00%;top:7.50%;width:77.68%;height:90.50%;">
+<p class="content-col body-p" style="position:absolute;z-index:4;margin:0;text-align:right;right:10.50%;top:2.20%;font-size:1.67cqw">出典：財務省「ファイナンス」</p>
+<div class="slide-foot"><span></span><span class="page-no">4</span></div>
+<audio class="narration" preload="none" src="audio/s04.mp3"></audio>
+</section>
+<section class="slide" data-index="4" style="--fp:2.5;--f0:2.7;--f1:2.31;--f2:1.93;--f3:1.95;--lh:1.56;--title-y:15.0;--body-top:21.1">
+<header class="slide-head">
+<h1>防衛政策の予算運営</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">国防方針の予算化：基本方針→NSS→国防戦略→整備計画→各年予算
+<ol class="bullets lv1">
+<li style="--i:1">国防の基本方針：「国防の目的は、直接及び間接の侵略を未然に防止し、万一侵略が行われるときはこれを排除し、もって民主主義を基調とする我が国の独立と平和を守ることにある」(1957年閣議決定)
+</li>
+</ol>
+</li>
+<li style="--i:2">防衛三文書： 2022年から10年程度の長期計画、 旧大綱の5→10年単位
+<ol class="bullets lv1">
+<li style="--i:3">国家安全保障戦略(NSS)：外交防衛政策の基本戦略
+</li>
+<li style="--i:4">国家防衛戦略(旧：防衛大綱)：国家安全保障会議→閣議決定
+<ol class="bullets lv2">
+<li style="--i:5">部隊編成や防衛装備品の基本的方針で、情勢変化で期間内の再策定もある
+</li>
+<li style="--i:6">国家安全保障会議： 4大臣会合(首相、官房長官、外相、防衛相)や9大臣会合(前4大臣＋総務大臣、財務大臣、経産大臣、国交大臣、国家公安委員長)で構成
+</li>
+</ol>
+</li>
+<li style="--i:7">防衛力整備計画(旧：中期防)：国家安全保障会議→閣議決定
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s05_01.webp" alt="" style="left:86.83%;top:3.16%;width:8.79%;height:19.33%;">
+<div class="slide-foot"><span></span><span class="page-no">5</span></div>
+<audio class="narration" preload="none" src="audio/s05.mp3"></audio>
+</section>
+<section class="slide" data-index="5" style="--fp:2.5;--f0:2.7;--f1:2.31;--f2:1.93;--f3:1.95;--lh:1.4;--title-y:15.0;--body-top:26.6">
+<header class="slide-head">
+<h1>防衛費の予算上の特徴</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">長期契約による装備品調達：防衛費が用いる単年度主義の例外
+<ol class="bullets lv1">
+<li style="--i:1">国庫債務負担行為：国会議決で翌年度以降（原則５年度以内）に効力を持つ債務負担行為、支出権限なく、各年度の歳出予算で計上、国会議決が必要
+</li>
+<li style="--i:2">継続費：完成期間が原則５会計年度以内の事業に、債務負担権限だけでなく、支出権限も付与、護衛艦や潜水艦の建造に用いられる
+</li>
+<li style="--i:3">後年度負担：翌年度以降の既存契約残額、新規額増により近年増加傾向
+<ol class="bullets lv2">
+<li style="--i:4">契約ベース(既定分と新規分)：主に国庫債務負担行為の歳出化経費（予算ベース）
+</li>
+</ol>
+</li>
+</ol>
+</li>
+<li style="--i:5">対外有償軍事援助調達(FMS：Foreign Military Sales)：米国政府が認める武器輸出適格国からの購入、主に高度装備品
+</li>
+<li style="--i:6">経費の効率化：特定防衛調達の長期契約法(2015)による一括調達など
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s06_01.webp" alt="" style="left:80.43%;top:8.65%;width:10.84%;height:17.97%;">
+<div class="slide-foot"><span></span><span class="page-no">6</span></div>
+<audio class="narration" preload="none" src="audio/s06.mp3"></audio>
+</section>
+<section class="slide" data-index="6" style="--fp:2.5;--f0:2.5;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.36;--title-y:14.3;--body-top:22">
+<header class="slide-head">
+</header>
+<div class="slide-main">
+</div>
+<img class="deco" src="img/s07_01.webp" alt="" style="left:19.63%;top:1.01%;width:60.74%;height:97.98%;">
+<div class="slide-foot"><span></span><span class="page-no">7</span></div>
+<audio class="narration" preload="none" src="audio/s07.mp3"></audio>
+</section>
+<section class="slide" data-index="7" style="--fp:2.5;--f0:2.7;--f1:2.31;--f2:1.95;--f3:1.95;--lh:1.4;--title-y:15.0;--body-top:21.6">
+<header class="slide-head">
+<h1>多様化する防衛項目と課題</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">宇宙・サイバー・電磁波領域における対応
+<ol class="bullets lv1">
+<li style="--i:1">宇宙作戦群(2022)：70人規模、宇宙状況監視衛星(2026)も視野
+</li>
+<li style="--i:2">サイバー防衛隊(2022)：防衛技官540人規模、海外は数万人規模も
+</li>
+</ol>
+</li>
+<li style="--i:3">スタンド・オフ防衛能力：敵攻撃射程外(脅威圏外)対抗力
+</li>
+<li style="--i:4">次期戦闘機導入：国際共同開発の拡大、 5世代(ステルス)機導入
+<ol class="bullets lv1">
+<li style="--i:5">ドローン兵器の拡大と多層的沿岸防衛体制（SHIELD）の構築
+</li>
+</ol>
+</li>
+<li style="--i:6">人手不足と厳しい労働環境：年齢要件の緩和と女性活躍、生活配慮
+<ol class="bullets lv1">
+<li style="--i:7">採用年齢の引上：自衛官候補生・一般曹候補生(26→32歳：2018)、予備自衛官(36→54歳：2020)、若年定年制の年齢引上(53→54歳：2020)
+</li>
+<li style="--i:8">海上自衛隊の待遇改善、育児支援制度、女性の配置制限解除推進
+</li>
+<li style="--i:9">防衛大学校任官辞退： 72人辞退で5億円超(2022)、償還金制度の躊躇
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s08_01.webp" alt="" style="left:77.04%;top:7.56%;width:15.19%;height:23.17%;">
+<div class="slide-foot"><span></span><span class="page-no">8</span></div>
+<audio class="narration" preload="none" src="audio/s08.mp3"></audio>
+</section>
+<section class="slide" data-index="8" style="--fp:2.5;--f0:2.7;--f1:2.31;--f2:1.95;--f3:1.95;--lh:1.4;--title-y:15.0;--body-top:22.4">
+<header class="slide-head">
+<h1>防衛費の増額と財源の問題</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">GNP比１％枠の閣議決定(1976)とその撤廃(1986)以来のGDP比２％拡大
+<ol class="bullets lv1">
+<li style="--i:1">2027年度にかけて補完経費と合わせ平年ベースでGDP比2％まで増額(2022)
+</li>
+<li style="--i:2">「三文書」改定(2022)と税外収入の基金化（防衛力強化資金）の導入(2023)
+</li>
+</ol>
+</li>
+<li style="--i:3">省庁横断型防衛費：科学技術やインフラにも広がる再定義
+<ol class="bullets lv1">
+<li style="--i:4">防衛施設（消耗品扱いの隊舎や艦艇建造）の建設公債発行の許可
+</li>
+</ol>
+</li>
+<li style="--i:5">防衛力強化資金と増税→防衛特別法人税創設＋たばこ税増税(2025)
+<ol class="bullets lv1">
+<li style="--i:6">2027年度の増加分3.7兆円を、税外収入(国有財産売却など特別会計繰入金など)で0.9兆円程度、決算剰余金で0.7兆円程度、歳出改革で1兆円
+</li>
+<li style="--i:7">１兆円の調達財源：法人税(中小企業対策として法人税額から 500万円を控除)・所得税(復興特別所得税[2047年終了] 1％分の代替検討)の付加税、たばこ税の増税(1本3円)
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s09_01.webp" alt="" style="left:82.64%;top:6.06%;width:9.08%;height:15.42%;">
+<div class="slide-foot"><span></span><span class="page-no">9</span></div>
+<audio class="narration" preload="none" src="audio/s09.mp3"></audio>
+</section>
+<section class="slide" data-index="9" style="--fp:2.42;--f0:2.62;--f1:2.24;--f2:1.87;--f3:1.95;--lh:1.7;--title-y:15.0;--body-top:23.3">
+<header class="slide-head">
+<h1>農林水産関係費の全体像</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">農林水産関係費：2.3兆円(2026年当初)で安定傾向、一般行政経費(0.2兆円)
+<ol class="bullets lv1">
+<li style="--i:1">農業関係(1.7兆円) ：本省所管の食の安全保障のための農業・畜産業
+<ol class="bullets lv2">
+<li style="--i:2">0.3兆円台は国産農産物生産基盤強化等対策費(国内農産物の資金補助)、食料安定供給特別会計繰入、0.2兆円台：担い手育成・確保等対策費、0.1兆円台は牛肉等関税財源国産畜産物生産基盤強化等対策費(輸入食肉関税収入を使った国内産業保護)
+</li>
+</ol>
+</li>
+<li style="--i:3">林業関係(0.3兆円)：国立研究開発法人森林研究・整備機構運営費や森林整備・林業等振興対策費など林野庁所管の林業の維持と開発
+</li>
+<li style="--i:4">水産業関係(0.2兆円) ：国立研究開発法人水産研究・教育機構運営費、水産振興対策費、水産資源管理対策費など水産庁所管の水産業の維持と開発
+</li>
+<li style="--i:5">農林水産関係費のうち0.7兆円は公共事業で、残りの1.5兆円が補助事業など
+<ol class="bullets lv2">
+<li style="--i:6">農業農村整備事業関係費(0.4兆円)、森林整備事業(0.1兆円)、水産基盤整備費(0.2兆円)
+</li>
+</ol>
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s10_01.webp" alt="" style="left:82.52%;top:1.99%;width:15.38%;height:23.31%;">
+<div class="slide-foot"><span></span><span class="page-no">10</span></div>
+<audio class="narration" preload="none" src="audio/s10.mp3"></audio>
+</section>
+<section class="slide" data-index="10" style="--fp:2.5;--f0:2.48;--f1:2.12;--f2:1.95;--f3:1.95;--lh:1.4;--title-y:15.0;--body-top:22.7">
+<header class="slide-head">
+<h1>農業政策の歴史【１】</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">食糧管理制度(1942)：戦時食料確保としての配給制度
+</li>
+<li style="--i:1">農業基本法(1961)：農業の縮小と自立経営の育成
+</li>
+<li style="--i:2">生産調整政策(1970)：減反政策(2017年まで)、転作奨励金による誘導
+<ol class="bullets lv1">
+<li style="--i:3">秋田県八郎潟干拓事業(1968)：国の干拓事業と食の欧米化のズレ
+</li>
+</ol>
+</li>
+<li style="--i:4">農政審議会「80年代の農政の基本方向」答申(1980)：農政転換
+<ol class="bullets lv1">
+<li style="--i:5">非採算性を日本型食生活と食料安全保障の推進として政策化
+</li>
+</ol>
+</li>
+<li style="--i:6">「新しい食料・農業・農村政策の方向」(1992)：効率化、創意工夫、環境配慮
+</li>
+<li style="--i:7">平成の米騒動 (1993)：食糧管理制度の政府米不足、売り惜しみ
+</li>
+<li style="--i:8">食糧法施行 (1995)：食管法廃止、自主流通米、備蓄制度導入
+</li>
+<li style="--i:9">食料・農業・農村基本法 (1999)：大規模化、個性化
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s11_01.webp" alt="" style="left:75.41%;top:8.54%;width:13.61%;height:24.19%;">
+<div class="slide-foot"><span></span><span class="page-no">11</span></div>
+<audio class="narration" preload="none" src="audio/s11.mp3"></audio>
+</section>
+<section class="slide" data-index="11" style="--fp:2.5;--f0:2.48;--f1:2.12;--f2:1.95;--f3:1.95;--lh:1.4;--title-y:14.4;--body-top:20.6">
+<header class="slide-head">
+<h1>農業政策の歴史【２】</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">農地法改正 (2001)：株式会社による農業生産法人、非農業者介入制限
+</li>
+<li style="--i:1">食糧法改正 (2004)：農業従事者に限らず誰でも自由に米を販売
+</li>
+<li style="--i:2">農地法改正 (2009)：転用規制厳格化、農地規制緩和、相続税猶予
+</li>
+<li style="--i:3">農業戸別所得補償制度 (2011)：耕地の定額費用補償、売価低下の激変緩和、食用米以外の全産品を対象
+</li>
+<li style="--i:4">ＦＢＩ戦略(2013)：From-By-In Japanの輸出促進、農産品輸出1兆円目標
+</li>
+<li style="--i:5">環太平洋パートナーシップ協定 (2018)：農業保護と政策転換
+<ol class="bullets lv1">
+<li style="--i:6">重要5品目(コメ、麦、牛肉・豚肉、乳製品、サトウキビ)等の関税撤廃例外化
+</li>
+<li style="--i:7">コメの生産調整(減反政策)の終了：小麦や飼料への転作支援の強化
+</li>
+</ol>
+</li>
+<li style="--i:8">地域農業経営基盤強化促進計画(2023：地域計画)：10年後の農地利用把握
+</li>
+<li style="--i:9">食料・農業・農村基本法改正と令和の米騒動(2024)：食料安全保障、省力化
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s12_01.webp" alt="" style="left:82.94%;top:4.97%;width:9.49%;height:15.94%;">
+<div class="slide-foot"><span></span><span class="page-no">12</span></div>
+<audio class="narration" preload="none" src="audio/s12.mp3"></audio>
+</section>
+<section class="slide" data-index="12" style="--fp:2.5;--f0:2.5;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.36;--title-y:14.3;--body-top:22">
+<header class="slide-head">
+</header>
+<div class="slide-main">
+</div>
+<img class="deco" src="img/s13_01.webp" alt="" style="left:4.84%;top:2.86%;width:90.33%;height:94.27%;">
+<div class="slide-foot"><span></span><span class="page-no">13</span></div>
+<audio class="narration" preload="none" src="audio/s13.mp3"></audio>
+</section>
+<section class="slide" data-index="13" style="--fp:2.5;--f0:2.7;--f1:2.31;--f2:1.95;--f3:1.95;--lh:1.83;--title-y:15.0;--body-top:26.6">
+<header class="slide-head">
+<h1>農林水産品輸出額の推移</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main" style="margin-right:58.0%">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">農林水産物・食品の輸出額は、2025年に1.7兆円で過去最高。ただし、2兆円とする目標には届かず
+</li>
+<li style="--i:1;font-size:calc(2.28 * var(--fs, 1) * 1cqw)">2030年に5兆円とする目標の設定
+<ol class="bullets lv1">
+<li style="--i:2">海外における品種登録支援や知的財産の保護・活用を行う「育成者権管理機関」の設立
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s14_01.webp" alt="" style="left:43.10%;top:23.02%;width:53.34%;height:67.05%;">
+<div class="slide-foot"><span></span><span class="page-no">14</span></div>
+<audio class="narration" preload="none" src="audio/s14.mp3"></audio>
+</section>
+<section class="slide" data-index="14" style="--fp:2.5;--f0:2.7;--f1:2.31;--f2:1.95;--f3:1.95;--lh:1.46;--title-y:13.3;--body-top:20.1">
+<header class="slide-head">
+<h1>農業の現状と政策方針</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">高齢化と跡継ぎ問題による社会・大規模化：農業法人、土地所有緩和
+<ol class="bullets lv1">
+<li style="--i:1">農業法人：株式会社と農事組合法人、後者は農民等条件の一方で税制優遇
+</li>
+<li style="--i:2">農地制度：農地所有適格法人の外国資本参入、農地としての適正使用
+</li>
+</ol>
+</li>
+<li style="--i:3">戸別所得補償制度(2010～2012)、現在は経営所得安定対策：標準生産費用の不足部分の補助金
+<ol class="bullets lv1">
+<li style="--i:4;font-size:calc(2.17 * var(--fs, 1) * 1cqw)">米は定額部分と変動部分で構成：定額部分は利益が出ても返還不要(2018年産から廃止)
+</li>
+<li style="--i:5">水田活用農産品は面積払、畑作物は数量払(重量)、営農継続支払(前払)も
+</li>
+</ol>
+</li>
+<li style="--i:6">コモディティ化農産品と高齢化：行き詰まる農業と安全保障
+<ol class="bullets lv1">
+<li style="--i:7">差別化農業：汎用品の価格維持から希少体験を提供する農業
+</li>
+<li style="--i:8">猫の目農政：長期生産サイクルの一方、政策変更がたびたび変更
+</li>
+<li style="--i:9">価格変動の極端化：生産規模が小さく需要規模も小さい、価格弾力性は低い
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s15_01.webp" alt="" style="left:86.10%;top:3.63%;width:10.87%;height:18.21%;">
+<div class="slide-foot"><span></span><span class="page-no">15</span></div>
+<audio class="narration" preload="none" src="audio/s15.mp3"></audio>
+</section>
+<section class="slide" data-index="15" style="--fp:2.5;--f0:2.7;--f1:2.31;--f2:1.93;--f3:1.95;--lh:1.4;--title-y:15.0;--body-top:21.2">
+<header class="slide-head">
+<h1>農業政策の課題</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">事業規模と産業規模の近さと公共事業費型の食料安全保障の不均衡
+<ol class="bullets lv1">
+<li style="--i:1">農林水産業の2023年の生産額は5.6兆円(農業:4.5兆円、林業:0.3兆円、漁業:0.8兆円)で、国内総生産591兆円のと比は0.94％でGDPの1％未満の産業規模
+<ol class="bullets lv2">
+<li style="--i:2">外食・流通・機器関連産業を合わせると10倍程度の産業規模だが、国内産品が必須ではない
+</li>
+</ol>
+</li>
+<li style="--i:3">2000年の公共事業費(17,640億円)は全体の半額を占めたが、現在も約1/3を占める
+</li>
+</ol>
+</li>
+<li style="--i:4">転用と補助金制度の歪み：作付転換などが補助金志向
+<ol class="bullets lv1">
+<li style="--i:5">水田転用などの減反推進、TPP対策などで不要分野の支援強化も
+</li>
+<li style="--i:6">高付加価値農産品の数量補助金によるコモディティ化促進
+</li>
+</ol>
+</li>
+<li style="--i:7">安全保障としての構造的問題：貿易国としての農業安全保障
+<ol class="bullets lv1">
+<li style="--i:8">細分化された農地のエネルギー効率の問題、畜産物の輸入飼料の確保
+<ol class="bullets lv2">
+<li style="--i:9">実質的な生産調整をしながらの生産性の改善という矛盾、安全保障の経済循環性の矮小化
+</li>
+<li style="--i:10">農地改革のレガシーのまま、高齢者・地方主体の衰退産業の本質的な構造改革を回避する限界
+</li>
+</ol>
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s16_01.webp" alt="" style="left:85.12%;top:1.99%;width:11.92%;height:21.20%;">
+<div class="slide-foot"><span></span><span class="page-no">16</span></div>
+<audio class="narration" preload="none" src="audio/s16.mp3"></audio>
+</section>
+<section class="slide" data-index="16" style="--fp:2.5;--f0:2.92;--f1:2.5;--f2:2.08;--f3:1.88;--lh:1.54;--title-y:15.0;--body-top:26.6">
+<header class="slide-head">
+<h1>地域振興と過疎問題</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">高齢化が加速する地方部と増加する過疎地域
+<ol class="bullets lv1">
+<li style="--i:1">多様性の維持と国土保全：豊かな自然や文化の保全と生産活力維持
+<ol class="bullets lv2">
+<li style="--i:2">限界集落：高齢化率50％を超え、共同体の機能維持が限界近い
+<ol class="bullets lv3">
+<li style="--i:3">熊本県波野村によるオウム真理教民有地買取(1994)、不使用農地の不法産廃投棄
+</li>
+</ol>
+</li>
+</ol>
+</li>
+<li style="--i:4">高齢化と社会保障、食料安全保障など他分野に大きな関係
+<ol class="bullets lv2">
+<li style="--i:5">若者の都市部への人口流出と都市部人口のU・Ｉターン確保
+</li>
+</ol>
+</li>
+</ol>
+</li>
+<li style="--i:6">地方創生2.0(2024)：省庁連携と政策重点化、後方支援化
+<ol class="bullets lv1">
+<li style="--i:7">新しい地方経済・生活環境創生：地域性を踏まえた自発的取組の支援
+</li>
+<li style="--i:8">新地方創生交付金：独自性とデジタル化、災害対策への支援
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s17_01.webp" alt="" style="left:77.72%;top:8.99%;width:12.78%;height:19.36%;">
+<div class="slide-foot"><span></span><span class="page-no">17</span></div>
+<audio class="narration" preload="none" src="audio/s17.mp3"></audio>
+</section>
+<section class="slide" data-index="17" style="--fp:2.5;--f0:2.5;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.36;--title-y:14.3;--body-top:22">
+<header class="slide-head">
+</header>
+<div class="slide-main">
+</div>
+<img class="deco" src="img/s18_01.webp" alt="" style="left:13.43%;top:1.10%;width:73.14%;height:97.79%;">
+<div class="slide-foot"><span></span><span class="page-no">18</span></div>
+<audio class="narration" preload="none" src="audio/s18.mp3"></audio>
+</section>
+<section class="slide" data-index="18" style="--fp:2.5;--f0:2.48;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.4;--title-y:15.0;--body-top:22.2">
+<header class="slide-head">
+<h1>地域振興と過疎対策の歴史</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">過疎地域対策緊急措置法(1970) ：人口の過度減少の防止
+</li>
+<li style="--i:1">工業再配置促進法(1972)：工場過密地域から他地域への移転促進
+</li>
+<li style="--i:2">過疎地域振興特別措置法(1980) ：雇用拡大等の過疎地域振興
+</li>
+<li style="--i:3">ふるさと創生1億円事業(1988)：バブルの恩恵を市区町村に配布
+</li>
+<li style="--i:4">過疎地域活性化特別措置法(1990) ：東京一極集中の緩和と地元継承
+</li>
+<li style="--i:5">過疎地域自立促進特別措置法(2000) ：過疎地域の自立へ転換
+</li>
+<li style="--i:6">企業立地促進法(2007)：地域産業活性化のための企業誘致の政府支援
+</li>
+<li style="--i:7">まち・ひと・しごと創生法(2014)：地方における就業機会確保、大学振興
+</li>
+<li style="--i:8">過疎地域の持続的発展の支援に関する特別措置法(2021)：地域おこし協力隊等の強化、情報通信技術の活用、再生可能エネルギーの利用推進
+</li>
+<li style="--i:9">地域未来交付金や防災力強化総合交付金(2026)：地場産業や防災庁改組
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s19_01.webp" alt="" style="left:82.80%;top:5.32%;width:13.09%;height:23.27%;">
+<div class="slide-foot"><span></span><span class="page-no">19</span></div>
+<audio class="narration" preload="none" src="audio/s19.mp3"></audio>
+</section>
+<section class="slide" data-index="19" style="--fp:2.5;--f0:3.04;--f1:2.6;--f2:2.16;--f3:1.95;--lh:1.56;--title-y:15.0;--body-top:24.7">
+<header class="slide-head">
+<h1>地域振興の課題</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">深刻化する高齢化による過疎化の加速
+<ol class="bullets lv1">
+<li style="--i:1">医療や教育の困難で子育て世代の都市移住と地方議員のなり手不足
+</li>
+<li style="--i:2">地元では限界が生じているのを、財政支援で支えている状態
+<ol class="bullets lv2">
+<li style="--i:3">中央政府の補助金に群がる公金チューチュー問題：山梨県北杜市NPO不正受給(2025)、東日本大震災関連[旭川NPO不明朗会計(2011)、福島NPO不正受給(2016)]
+</li>
+</ol>
+</li>
+<li style="--i:4">景気に左右される地方移住ブームは一過性に終わることも多い
+</li>
+</ol>
+</li>
+<li style="--i:5">新産業と就業機会：将来性と安定性、負の遺産による制約
+<ol class="bullets lv1">
+<li style="--i:6">就業の場所を選ばないICT産業拡大と６次産業化の見通し
+</li>
+<li style="--i:7">既存産業の効率化を通じた収益性の強化による魅力の回復
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s20_01.webp" alt="" style="left:75.41%;top:7.08%;width:17.91%;height:27.13%;">
+<div class="slide-foot"><span></span><span class="page-no">20</span></div>
+<audio class="narration" preload="none" src="audio/s20.mp3"></audio>
+</section>
+<section class="slide" data-index="20" style="--fp:2.5;--f0:2.5;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.36;--title-y:14.3;--body-top:22">
+<header class="slide-head">
+</header>
+<div class="slide-main">
+</div>
+<img class="deco" src="img/s21_01.webp" alt="" style="left:11.19%;top:3.98%;width:77.61%;height:92.05%;">
+<div class="slide-foot"><span></span><span class="page-no">21</span></div>
+<audio class="narration" preload="none" src="audio/s21.mp3"></audio>
+</section>
+<section class="slide" data-index="21" style="--fp:2.5;--f0:2.48;--f1:2.12;--f2:1.77;--f3:1.95;--lh:1.48;--title-y:15.0;--body-top:26.6">
+<header class="slide-head">
+<h1>社会保障の全体像と基本部分</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main" style="margin-right:34.5%">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">社会保障関係費の総額は39.1兆円(2026)
+<ol class="bullets lv1">
+<li style="--i:1">年金給付費が13.9兆円、医療給付費が12.8兆円、介護給付費が3.8兆円、少子化対策費が4.4兆円、その他の福祉費が4.1兆円
+<ol class="bullets lv2">
+<li style="--i:2">内数としての生活保護費は2.8兆円
+</li>
+</ol>
+</li>
+<li style="--i:3">増加する社会保障関係費、社会保険(年金・医療・介護)給付が大半
+</li>
+</ol>
+</li>
+<li style="--i:4">社会保障給付費の総額は144.1兆円(2026)
+<ol class="bullets lv1">
+<li style="--i:5">国民や企業からの保険料や地方公共団体の支出を含む社会保障総額
+</li>
+<li style="--i:6">社会保険であっても、公費補助が大きな部分を占める
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s22_01.webp" alt="" style="left:66.65%;top:2.47%;width:31.25%;height:88.93%;">
+<div class="slide-foot"><span>財務省「ファイナンス」 2026年5月号</span><span class="page-no">22</span></div>
+<audio class="narration" preload="none" src="audio/s22.mp3"></audio>
+</section>
+<section class="slide" data-index="22" style="--fp:1.67;--f0:2.5;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.28;--title-y:14.3;--body-top:13.5">
+<header class="slide-head">
+<h1>厚生労働省「社会保障の給付と負担の現状」 2026</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<p class="body-p" style="--i:0">財務省「ファイナンス」 2026年5月号</p>
+</div>
+</div>
+<img class="deco" src="img/s23_01.webp" alt="" style="left:1.30%;top:16.95%;width:47.63%;height:61.10%;">
+<img class="deco" src="img/s23_02.webp" alt="" style="left:49.49%;top:23.61%;width:49.63%;height:56.11%;">
+<div class="slide-foot"><span></span><span class="page-no">23</span></div>
+<audio class="narration" preload="none" src="audio/s23.mp3"></audio>
+</section>
+<section class="slide" data-index="23" style="--fp:2.5;--f0:2.7;--f1:2.31;--f2:1.95;--f3:1.95;--lh:1.48;--title-y:15.0;--body-top:26.6">
+<header class="slide-head">
+<h1>社会保障の構成要素</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">社会保険：国や地方が実施する国民強制加入による保険事業
+<ol class="bullets lv1">
+<li style="--i:1">クリーム・スキミング：低支払リスク加入者に限定し保険者が利益
+</li>
+<li style="--i:2">逆選択：高支払リスクの加入者だけになり保険財政が赤字
+</li>
+</ol>
+</li>
+<li style="--i:3">生活扶助等社会福祉：困難を抱える国民の生活保護、社会福祉
+<ol class="bullets lv1">
+<li style="--i:4">生活保護：健康で文化的な最低限度の生活の保障と自立支援
+</li>
+<li style="--i:5">社会福祉：障害者福祉サービス、障害者自立支援、地域共生
+</li>
+</ol>
+</li>
+<li style="--i:6">少子化対策：子育て支援、母子家庭、児童虐待
+</li>
+<li style="--i:7">保健衛生対策：感染症・麻薬・精神保健、僻地医療、健康増進
+</li>
+<li style="--i:8">雇用労災対策：雇用促進、機会均等、労働基準、労使関係
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s24_01.webp" alt="" style="left:82.90%;top:5.32%;width:11.85%;height:34.33%;">
+<div class="slide-foot"><span></span><span class="page-no">24</span></div>
+<audio class="narration" preload="none" src="audio/s24.mp3"></audio>
+</section>
+<section class="slide" data-index="24" style="--fp:2.5;--f0:2.26;--f1:1.94;--f2:1.61;--f3:1.95;--lh:1.4;--title-y:15.0;--body-top:23.6">
+<header class="slide-head">
+<h1>生活扶助等社会福祉の意義と分類</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">政府支援を発端に社会全体的支援を通じて自立を促す
+<ol class="bullets lv1">
+<li style="--i:1">「すべて国民は、健康で文化的な最低限度の生活を営む権利を有する」(憲法25条)の生存権保障
+</li>
+<li style="--i:2">社会福祉の福祉六法による法律的基礎
+<ol class="bullets lv2">
+<li style="--i:3">生活保護法：経済的困窮者に所得を保障、児童福祉法：要保護児童を保護や救済や保育施設などの充実、母子及び父子並びに寡婦福祉法：母子家庭や扶養後の単身母の生活保護、老人福祉法：介護サービスや社会参加の方針、身体障害者福祉法：身体障害者の保護と自立を促す、知的障害者福祉法：知的障害者の保護と自立を促す
+</li>
+</ol>
+</li>
+</ol>
+</li>
+<li style="--i:4">生活保護：困窮の程度に応じて必要な保護
+<ol class="bullets lv1">
+<li style="--i:5">資産や能力等すべてを活用してもなお生活に困窮する人々
+</li>
+<li style="--i:6">生活保護の扶助費の負担割合は国３、地方公共団体１(市あるいは福祉事務所設置町村、都道府県[福祉事務所非設置町村分と住所不明分])、地方交付税措置も
+</li>
+</ol>
+</li>
+<li style="--i:7">社会福祉：障害の有無に関わらず地域社会での共生を保障
+<ol class="bullets lv1">
+<li style="--i:8">身体障害者・精神障害者：障害へのケアと自立支援
+</li>
+<li style="--i:9">地域共生：社会からの孤立による孤独死、生活困窮などによる自死
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s25_01.webp" alt="" style="left:77.64%;top:5.32%;width:15.49%;height:27.54%;">
+<div class="slide-foot"><span></span><span class="page-no">25</span></div>
+<audio class="narration" preload="none" src="audio/s25.mp3"></audio>
+</section>
+<section class="slide" data-index="25" style="--fp:2.5;--f0:2.04;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.4;--title-y:15.0;--body-top:26.6">
+<header class="slide-head">
+<h1>社会福祉の歴史【１】</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">恤救規則施行 (1874)：明治政府による親族や地域近隣救済が困難な者に現金給付、稼得能力や身寄のない無告の窮民のみで、政府は温情で義務無し
+</li>
+<li style="--i:1">救護法施行 (1932)：扶助を義務化、しかし消極的なため延期
+</li>
+<li style="--i:2">軍事扶助法 (1937)：日中戦争の戦争未亡人等対象、救護法対象者も軍事扶助へ
+</li>
+<li style="--i:3">社会事業法施行 (1938)：養老院、育児院などの私的社会福祉事業に公金で支援
+</li>
+<li style="--i:4">生活保護法施行 (1946、福祉三法)：引揚者貧困者対策、 1950年に貧困者全般へ
+</li>
+<li style="--i:5">児童福祉法施行 (1947、福祉三法)：戦後の困窮児童保護、児童虐待、母子保護
+</li>
+<li style="--i:6">身体障害者福祉法施行 (1949、福祉三法 )：戦災障害者保護が主眼の障害者保護
+</li>
+<li style="--i:7">社会福祉事業法 (1951)：社会福祉事業の範囲、社会福祉法人、福祉事務所等
+</li>
+<li style="--i:8">知的障害者福祉法 (1960、福祉六法 )：知的障害者の自立と社会参画を目指す
+</li>
+<li style="--i:9">老人福祉法 (1963、福祉六法)：所得支援や老人クラブなどの社会活動支援
+</li>
+<li style="--i:10">母子福祉法 (1964、福祉六法)：児童の健全育成を目的とした支援
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s26_01.webp" alt="" style="left:83.83%;top:68.14%;width:11.68%;height:20.77%;">
+<div class="slide-foot"><span></span><span class="page-no">26</span></div>
+<audio class="narration" preload="none" src="audio/s26.mp3"></audio>
+</section>
+<section class="slide" data-index="26" style="--fp:2.5;--f0:2.26;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.4;--title-y:15.0;--body-top:26.6">
+<header class="slide-head">
+<h1>社会福祉の歴史【２】</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">身体障害者雇用促進法改正(1976)：身体障害者を努力から義務雇用
+</li>
+<li style="--i:1">母子及び寡婦福祉法 (1981)：母子福祉法の改正、寡婦へ対象拡大
+</li>
+<li style="--i:2">障害者雇用促進法改正：知的障害(1998)、精神障害(2018)追加
+</li>
+<li style="--i:3">ドメスティックバイオレンス防止法施行 (2001)：配偶暴力の相談、自立支援
+</li>
+<li style="--i:4">母子及び寡婦福祉法改正(2002)：離婚増加を受けて、就業支援
+</li>
+<li style="--i:5">障害者自立支援法(2006)：医療 1割負担 (従来の倍)、自立支援施策優先
+</li>
+<li style="--i:6">生活困窮者自立支援法(2015)：生活保護の前のセーフティネット
+</li>
+<li style="--i:7">障害者雇用促進法改正（2016）：障害者差別禁止と合理的配慮提供の義務化
+</li>
+<li style="--i:8">孤独・孤立担当大臣任命(2021)：孤独死・自死問題の政策的対応
+</li>
+<li style="--i:9">こども家庭庁(2023)：少子化対策と子育て支援の構築
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s27_01.webp" alt="" style="left:81.36%;top:9.53%;width:13.10%;height:31.57%;">
+<div class="slide-foot"><span></span><span class="page-no">27</span></div>
+<audio class="narration" preload="none" src="audio/s27.mp3"></audio>
+</section>
+<section class="slide" data-index="27" style="--fp:2.38;--f0:2.15;--f1:1.84;--f2:1.85;--f3:1.95;--lh:1.58;--title-y:15.0;--body-top:26.6">
+<header class="slide-head">
+<h1>生活保護制度</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">最低限度の生活維持のため、福祉事務所で所得と資産の調査、就労等を支援、扶助費を支給
+<ol class="bullets lv1">
+<li style="--i:1">種類：生活扶助、住宅扶助、医療扶助、教育扶助、介護扶助、出産扶助、生業扶助、葬祭扶助
+</li>
+<li style="--i:2">賃金所得、公的な補助金など収入認定されると生活保護費は減額される一方、個別事情に応じて加算給付され、勤労控除(基礎・勤労・特別・新規就労・未成年者)もある
+</li>
+</ol>
+</li>
+<li style="--i:3">母子家庭のための母子加算、妊婦加算、乳児世帯のための産婦加算、老齢加算、在宅患者加算など、生活扶助以外の扶助は別途加算
+<ol class="bullets lv1">
+<li style="--i:4">東京都区部：標準 3人世帯 (33歳、 29歳、 4歳)の標準扶助額：生活扶助 (含む：児童養育加算等 ) 158,900円＋住宅扶助 (最大)：69,800円＝計 228,700円 (2018年10月)
+</li>
+<li style="--i:5">母子加算廃止問題： 2006年から 2007年で段階廃止、180億円削減 2,3000円程度、母子家庭は 75万世帯。そのうち、10万世帯、2009年 12月復活
+</li>
+</ol>
+</li>
+<li style="--i:6">資力調査やソーシャルワーカーによる生活相談による保護から自立への支援
+<ol class="bullets lv1">
+<li style="--i:7">生活困窮者自立支援法(2015)による自立相談支援事業や住居確保給付金支給
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s28_01.webp" alt="" style="left:79.10%;top:2.62%;width:12.39%;height:22.03%;">
+<div class="slide-foot"><span></span><span class="page-no">28</span></div>
+<audio class="narration" preload="none" src="audio/s28.mp3"></audio>
+</section>
+<section class="slide" data-index="28" style="--fp:2.5;--f0:2.5;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.36;--title-y:14.3;--body-top:3.3">
+<header class="slide-head">
+</header>
+<div class="slide-main">
+</div>
+<img class="deco" src="img/s29_01.webp" alt="" style="left:12.64%;top:9.18%;width:70.69%;height:86.16%;">
+<p class="content-col body-p" style="position:absolute;z-index:4;margin:0;text-align:right;right:17.00%;top:3.60%;font-size:1.67cqw">厚生労働省「厚生労働白書 2025」</p>
+<div class="slide-foot"><span></span><span class="page-no">29</span></div>
+<audio class="narration" preload="none" src="audio/s29.mp3"></audio>
+</section>
+<section class="slide" data-index="29" style="--fp:2.5;--f0:2.7;--f1:2.31;--f2:1.93;--f3:1.95;--lh:1.54;--title-y:15.0;--body-top:26.6">
+<header class="slide-head">
+<h1>生活保護の背景：格差問題</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">格差問題：少子高齢化に伴う年齢効果で拡大傾向
+<ol class="bullets lv1">
+<li style="--i:1">ジニ係数：所得の不平等度を表す指標1に近いほど不平等
+</li>
+</ol>
+</li>
+<li style="--i:2">貧困問題：貧困世帯の増加傾向と子どもの貧困
+<ol class="bullets lv1">
+<li style="--i:3">絶対的貧困： 世界銀行による1日3.00ドルの定義(2025)
+</li>
+<li style="--i:4">相対的貧困：等価可処分所得の中央値の半分である貧困線を下回る
+<ol class="bullets lv2">
+<li style="--i:5">「等価」とは世帯員数の平方根で割ったもの、2018年の貧困線は127万円
+</li>
+</ol>
+</li>
+</ol>
+</li>
+<li style="--i:6">貧困ビジネス：無料低額宿泊所(無低)への規制
+<ol class="bullets lv1">
+<li style="--i:7">様々な名目で経費を徴収、人権配慮のない低所得世帯の搾取
+</li>
+<li style="--i:8">生活保護施設：ホームレスに対する自立支援施設など
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s30_01.webp" alt="" style="left:80.62%;top:5.32%;width:13.97%;height:24.83%;">
+<div class="slide-foot"><span></span><span class="page-no">30</span></div>
+<audio class="narration" preload="none" src="audio/s30.mp3"></audio>
+</section>
+<section class="slide" data-index="30" style="--fp:2.5;--f0:2.5;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.36;--title-y:14.3;--body-top:3.3">
+<header class="slide-head">
+</header>
+<div class="slide-main">
+</div>
+<img class="deco" src="img/s31_01.webp" alt="" style="left:15.50%;top:8.00%;width:69.01%;height:89.00%;">
+<p class="content-col body-p" style="position:absolute;z-index:4;margin:0;text-align:right;right:15.50%;top:2.60%;font-size:1.67cqw">厚生労働省「再分配調査 2023」</p>
+<div class="slide-foot"><span></span><span class="page-no">31</span></div>
+<audio class="narration" preload="none" src="audio/s31.mp3"></audio>
+</section>
+<section class="slide" data-index="31" style="--fp:2.5;--f0:2.5;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.36;--title-y:14.3;--body-top:4.6">
+<header class="slide-head">
+</header>
+<div class="slide-main">
+</div>
+<img class="deco" src="img/s32_01.webp" alt="" style="left:2.41%;top:14.03%;width:51.15%;height:51.41%;">
+<img class="deco" src="img/s32_02.webp" alt="" style="left:53.75%;top:16.75%;width:43.85%;height:50.34%;">
+<p class="content-col body-p" style="position:absolute;z-index:4;margin:0;text-align:right;right:2.50%;top:8.00%;font-size:1.67cqw">厚生労働省「再分配調査 2023」</p>
+<div class="slide-foot"><span></span><span class="page-no">32</span></div>
+<audio class="narration" preload="none" src="audio/s32.mp3"></audio>
+</section>
+<section class="slide" data-index="32" style="--fp:2.5;--f0:2.26;--f1:1.94;--f2:1.61;--f3:1.95;--lh:1.4;--title-y:15.0;--body-top:21.0">
+<header class="slide-head">
+<h1>障害者福祉</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">障害者基本法(1993、2011改正)：障害者の自立と社会参加の支援
+<ol class="bullets lv1">
+<li style="--i:1">基本法：プログラム法ともよばれ、政策の大枠と道筋を明示する法律
+<ol class="bullets lv2">
+<li style="--i:2">総則(目的・基本理念・責務)、基本的施策、計画(手順・実施時期)で構成
+</li>
+</ol>
+</li>
+<li style="--i:3">障害者差別や虐待の解消、就学や就職における対等な社会参加の実現
+</li>
+</ol>
+</li>
+<li style="--i:4">障害者とその家族に向けた支援体制、福祉的就労
+<ol class="bullets lv1">
+<li style="--i:5">障害者関係施設：救護施設、社会事業授産施設、障害者福祉センター
+</li>
+<li style="--i:6">特別児童扶養手当：障害者児童を扶養の支援
+</li>
+<li style="--i:7">特別障害者手当：著しい重度障害成人で常時介護が必要な生活を支援
+</li>
+<li style="--i:8">障害児福祉手当：重度障害で日常生活の常時介護が必要な場合を支援
+</li>
+<li style="--i:9">障害基礎年金：公的年金制度の枠組みで成人障害者の生活費を支援
+</li>
+<li style="--i:10">在宅重度障害者手当：在宅の重度障害者の支援、地方自治体の支援
+</li>
+</ol>
+</li>
+<li style="--i:11">医療的ケア児支援法 (2021)：医療的ケア児支援センター設置を自治体に義務付け
+</li>
+<li style="--i:12">障害者差別解消法改正(2024)：合理的配慮の義務化、法定雇用率の引上
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s33_01.webp" alt="" style="left:80.22%;top:7.74%;width:10.88%;height:24.52%;">
+<div class="slide-foot"><span></span><span class="page-no">33</span></div>
+<audio class="narration" preload="none" src="audio/s33.mp3"></audio>
+</section>
+<section class="slide" data-index="33" style="--fp:2.5;--f0:2.92;--f1:2.5;--f2:2.08;--f3:1.95;--lh:1.62;--title-y:15.0;--body-top:21.6">
+<header class="slide-head">
+<h1>少子化対策</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">結婚出産支援：経済的理由での婚姻および出産躊躇の対応
+<ol class="bullets lv1">
+<li style="--i:1">結婚新生活支援事業、出産育児一時金(健康保険)、不妊保険適用(2022)
+</li>
+<li style="--i:2">改正子ども・子育て支援法(2025)：妊婦への補助金から給付金への変更
+</li>
+</ol>
+</li>
+<li style="--i:3">教育費支援：経済的理由での子供数抑制への対応
+<ol class="bullets lv1">
+<li style="--i:4">幼保無償化(2019)と待機児童問題：認定こども園の推進と認定外保育所
+</li>
+<li style="--i:5">高校無償化(2010)と大学無償化(2020)：私立高校実質無償化(2020)
+<ol class="bullets lv2">
+<li style="--i:6">多子世帯の大学授業料等無償化(2025)：三子同時扶養が条件の所得制限ない支援
+</li>
+</ol>
+</li>
+<li style="--i:7">こども家庭庁(2023)と縦割り排除：児童虐待、母子家庭、ヤングケアラー
+<ol class="bullets lv2">
+<li style="--i:8">積極的関与を目指すプッシュ型・アウトリーチ型支援
+</li>
+</ol>
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s34_01.webp" alt="" style="left:82.67%;top:4.95%;width:12.34%;height:16.02%;">
+<div class="slide-foot"><span></span><span class="page-no">34</span></div>
+<audio class="narration" preload="none" src="audio/s34.mp3"></audio>
+</section>
+<section class="slide" data-index="34" style="--fp:2.5;--f0:2.92;--f1:2.5;--f2:2.08;--f3:1.95;--lh:1.64;--title-y:15.0;--body-top:21.6">
+<header class="slide-head">
+<h1>子育て支援</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">子育て支援：低所得世帯の給付金と無償化の推進
+<ol class="bullets lv1">
+<li style="--i:1">児童手当：月額1万円(3歳未満1.5万円、第3子以降3万円)の年6回支給、高校生年代まで
+<ol class="bullets lv2">
+<li style="--i:2">児童手当拠出金(1972)：厚生年金での企業負担、子ども・子育て支援法による延長保育や学童保育、病児保育などへ拡大した子ども・子育て拠出金(2015)に改称
+</li>
+<li style="--i:3">児童手当の拡充(2024)：所得制限撤廃と第三子以降の増額
+</li>
+<li style="--i:4">医療費無料化：一部自治体で高校生までの医療費の自己負担部分の無償化
+</li>
+</ol>
+</li>
+<li style="--i:5">男性育休の推進（産後パパ育休） ： 出生時育児休業(2022)の創設
+</li>
+<li style="--i:6">子ども・子育て支援金(2026)：健康保険の加入者に500円賦課、児童手当の拡充や出産・子育て応援金などの予算（約3.6兆円）の財源
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s35_01.webp" alt="" style="left:82.67%;top:7.46%;width:11.70%;height:23.12%;">
+<div class="slide-foot"><span></span><span class="page-no">35</span></div>
+<audio class="narration" preload="none" src="audio/s35.mp3"></audio>
+</section>
+<section class="slide small-title" data-index="35" style="--fp:2.5;--f0:2.5;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.36;--hf:1.88;--title-y:9.2;--body-top:22">
+<header class="slide-head">
+<h1>完結出生児数の推移（第17回出生動向基本調査：国立社会保障・人口問題研究所）</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+</div>
+<div class="table-box" style="left:5.56%;top:15.33%;width:87.28%;height:75.27%;--f:2.36;--i:0"><table><colgroup><col style="width:26.78%"><col style="width:21.55%"><col style="width:10.33%"><col style="width:10.33%"><col style="width:10.33%"><col style="width:10.33%"><col style="width:10.33%"></colgroup><tr><th class="left">調査（調査年・％）</th><th class="center">総数（客体数）</th><th class="right">0人</th><th class="right">1人</th><th class="right">2人</th><th class="right">3人</th><th class="right">4人～</th></tr><tr><td class="left">第7回調査（1977年）</td><td class="center">100.0% (1,427)</td><td class="right">3.0</td><td class="right">11.0</td><td class="right">57.0</td><td class="right">23.8</td><td class="right">5.1</td></tr><tr><td class="left">第8回調査（1982年）</td><td class="center">100.0 (1,429)</td><td class="right">3.1</td><td class="right">9.1</td><td class="right">55.4</td><td class="right">27.4</td><td class="right">5.0</td></tr><tr><td class="left">第9回調査（1987年）</td><td class="center">100.0 (1,755)</td><td class="right">2.7</td><td class="right">9.6</td><td class="right">57.8</td><td class="right">25.9</td><td class="right">3.9</td></tr><tr><td class="left">第10回調査（1992年）</td><td class="center">100.0 (1,849)</td><td class="right">3.1</td><td class="right">9.3</td><td class="right">56.4</td><td class="right">26.4</td><td class="right">4.8</td></tr><tr><td class="left">第11回調査（1997年）</td><td class="center">100.0 (1,334)</td><td class="right">3.7</td><td class="right">9.7</td><td class="right">53.6</td><td class="right">28.0</td><td class="right">5.0</td></tr><tr><td class="left">第12回調査（2002年）</td><td class="center">100.0 (1,257)</td><td class="right">3.4</td><td class="right">8.9</td><td class="right">53.2</td><td class="right">30.2</td><td class="right">4.2</td></tr><tr><td class="left">第13回調査（2005年）</td><td class="center">100.0 (1,078)</td><td class="right">5.6</td><td class="right">11.7</td><td class="right">56.0</td><td class="right">22.4</td><td class="right">4.3</td></tr><tr><td class="left">第14回調査（2010年）</td><td class="center">100.0 (1,385)</td><td class="right">6.4</td><td class="right">15.9</td><td class="right">56.2</td><td class="right">19.4</td><td class="right">2.2</td></tr><tr><td class="left">第15回調査（2015年）</td><td class="center">100.0 (1,232)</td><td class="right">6.2</td><td class="right">18.5</td><td class="right">54.1</td><td class="right">17.9</td><td class="right">3.3</td></tr><tr><td class="left">第16回調査（2021年）</td><td class="center">100.0 (948)</td><td class="right">7.7</td><td class="right">19.7</td><td class="right">50.8</td><td class="right">18.6</td><td class="right">3.2</td></tr><tr><td class="left">第17回調査（2025年）</td><td class="center">100.0 (788)</td><td class="right">9.6</td><td class="right">20.4</td><td class="right">48.7</td><td class="right">17.8</td><td class="right">3.4</td></tr></table></div>
+<div class="slide-foot"><span></span><span class="page-no">36</span></div>
+<audio class="narration" preload="none" src="audio/s36.mp3"></audio>
+</section>
+<section class="slide" data-index="36" style="--fp:2.5;--f0:2.5;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.36;--title-y:14.3;--body-top:17.0">
+<header class="slide-head">
+<h1>内閣府「年次経済財政報告 2023」</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+</div>
+<img class="deco" src="img/s37_01.webp" alt="" style="left:1.76%;top:22.40%;width:52.09%;height:49.91%;">
+<img class="deco" src="img/s37_02.webp" alt="" style="left:55.79%;top:23.98%;width:41.51%;height:48.33%;">
+<div class="slide-foot"><span></span><span class="page-no">37</span></div>
+<audio class="narration" preload="none" src="audio/s37.mp3"></audio>
+</section>
+<section class="slide" data-index="37" style="--fp:2.5;--f0:2.92;--f1:2.5;--f2:1.95;--f3:1.95;--lh:1.56;--title-y:15.0;--body-top:26.6">
+<header class="slide-head">
+<h1>ひとり親家庭・孤独対策</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">ひとり親家庭：母子・父子家庭の経済を支援
+<ol class="bullets lv1">
+<li style="--i:1">母子福祉施設：母子家庭が低価格で休養、旅行利用の母子休養ホーム
+</li>
+<li style="--i:2">女性自立支援施設(旧婦人保護施設)：売春からの保護、家庭不和、家庭内暴力の一時保護施設
+</li>
+<li style="--i:3">児童関係施設：乳児院、児童養護施設など
+</li>
+</ol>
+</li>
+<li style="--i:4">孤独・孤立対策：家庭内問題を社会問題として支援
+<ol class="bullets lv1">
+<li style="--i:5">自死対策：失業、介護疲れ、災害被災への心理的ケア
+</li>
+<li style="--i:6">虐待対策：児童虐待や家庭内暴力などの相談窓口
+</li>
+<li style="--i:7">孤独死対策：見守り支援体制やIT機器による状況把握
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s38_01.webp" alt="" style="left:76.85%;top:53.03%;width:17.08%;height:37.04%;">
+<div class="slide-foot"><span></span><span class="page-no">38</span></div>
+<audio class="narration" preload="none" src="audio/s38.mp3"></audio>
+</section>
+<section class="slide" data-index="38" style="--fp:2.5;--f0:2.34;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.3;--title-y:15.0;--body-top:23.0">
+<header class="slide-head">
+<h1>考察：安全保障の価値について</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<p class="body-p" style="--i:0">安全保障を確保する価値について、思いつくことを意見交換してみましょう。</p>
+<p class="body-p" style="--i:1;font-size:calc(3.47 * var(--fs, 1) * 1cqw)"><strong>　</strong></p>
+<ol class="bullets lv0">
+<li style="--i:2"><br><strong>　</strong><br><strong>　</strong><br><strong>　</strong><br><strong>　</strong><br><strong>　</strong>
+</li>
+</ol>
+<p class="body-p" style="--i:3;font-size:calc(1.94 * var(--fs, 1) * 1cqw)">発言得点の申請は、<a href="https://forms.gle/iTPvGSz4dniWGbZ27" target="_blank" rel="noopener">こちら</a>か授業中掲示のQRコードで。</p>
+<p class="body-p" style="--i:4;font-size:calc(1.94 * var(--fs, 1) * 1cqw)">※ 授業内の発言が認められていないのに申請をすると、</p>
+<p class="body-p" style="--i:5;font-size:calc(1.94 * var(--fs, 1) * 1cqw)">　　<u><strong><span class="red">授業妨害としてマイナス３０点</span></strong></u>される可能性があります</p>
+</div>
+</div>
+<img class="deco" src="img/s39_01.webp" alt="" style="left:80.16%;top:61.50%;width:13.00%;height:32.54%;">
+<div class="slide-foot"><span></span><span class="page-no">39</span></div>
+<audio class="narration" preload="none" src="audio/s39.mp3"></audio>
+</section>
+<section class="slide" data-index="39" style="--fp:2.5;--f0:2.8;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.5;--title-y:15.0;--body-top:28.0">
+<header class="slide-head">
+<h1>事後課題：許容できる安全の対価について</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<p class="body-p" style="--i:0">今回の授業を受けて、この程度であれば払っても良いと考える安全の対価を具体例の組を挙げて、その金額の理由も書いてください。</p>
+<p class="body-p" style="--i:1;font-size:calc(3.33 * var(--fs, 1) * 1cqw)"><strong>　</strong></p>
+<ol class="bullets lv0">
+<li class="blank" style="--i:2">
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s40_01.webp" alt="" style="left:81.74%;top:64.72%;width:16.17%;height:31.40%;">
+<div class="slide-foot"><span></span><span class="page-no">40</span></div>
+<audio class="narration" preload="none" src="audio/s40.mp3"></audio>
+<audio class="narration is-closing" preload="none" src="audio/close.mp3"></audio>
+</section>
+      <div class="hint" id="hint">← → で移動　F で全画面</div>
+    </div>
+  </div>
+  <div class="chrome">
+    <a class="back" href="../index.html">一覧</a>
+    <button type="button" id="prevBtn" aria-label="前のスライド">前</button>
+    <div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
+    <div class="counter" id="counter">1 / 40</div>
+    <button type="button" id="audioBtn" aria-pressed="false">音声オフ</button>
+    <button type="button" id="nextBtn" aria-label="次のスライド">次</button>
+  </div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const total = slides.length;
+      const counter = document.getElementById("counter");
+      const progressBar = document.getElementById("progressBar");
+      const audioBtn = document.getElementById("audioBtn");
+      let index = 0;
+      let audioOn = false;
+
+      /* frames:begin */
+      // 図解のコマ。頁ごとに、今どのコマを見せているかと、自動で進めるための状態を持つ
+      const frameSets = new Map();
+      slides.forEach(function (slide) {
+        const box = slide.querySelector(".frames");
+        if (!box) return;
+        const images = Array.from(box.querySelectorAll(".frame"));
+        const set = {
+          at: 0,
+          last: images.length - 1,
+          audios: Array.from(box.querySelectorAll(".frame-audio")),
+          run: 0,        // 再生を始めるか止めるたびに増やし、前の再生の続きが動かないようにする
+          timer: 0,
+          lead: false,   // 図解の前の台本を読んでいる間
+          finished: false,
+        };
+        set.show = function (at) {
+          set.at = at;
+          set.finished = false;
+          images.forEach(function (image, number) { image.classList.toggle("is-on", number === at); });
+          box.querySelector(".frame-no").textContent = images.length > 1 ? (at + 1) + " / " + images.length : "";
+        };
+        set.halt = function () {
+          set.run += 1;
+          set.lead = false;
+          window.clearTimeout(set.timer);
+        };
+        box.addEventListener("click", function () { stepFrame(1); });
+        frameSets.set(slide, set);
+      });
+
+      // 台本の音声、コマごとの音声、終わりのチャイムの順に再生し、コマを自動で進める
+      function playFrames(slide, skipLead) {
+        const set = frameSets.get(slide);
+        set.halt();
+        const run = set.run;
+        const lead = skipLead ? [] : Array.from(slide.querySelectorAll("audio.narration:not(.is-closing)"));
+        const closing = Array.from(slide.querySelectorAll("audio.is-closing"));
+        const play = function (track, next) {
+          track.onended = function () { if (set.run === run) next(); };
+          const playing = track.play();
+          if (playing && playing.catch) playing.catch(function () {});
+        };
+        const playList = function (list, next) {
+          if (!list.length) { next(); return; }
+          play(list[0], function () { playList(list.slice(1), next); });
+        };
+        const playFrame = function () {
+          set.lead = false;
+          const audio = set.audios[set.at];
+          play(audio, function () {
+            set.timer = window.setTimeout(function () {
+              if (set.run !== run) return;
+              if (set.at < set.last) { set.show(set.at + 1); playFrame(); return; }
+              set.finished = true;
+              playList(closing, function () {});
+            }, parseFloat(audio.dataset.pause) * 1000);
+          });
+        };
+        if (set.finished) set.show(0);
+        set.lead = lead.length > 0;
+        playList(lead, playFrame);
+      }
+
+      // コマを1つ進める・戻す。これ以上動かせないときは false を返し、頁の移動に任せる
+      function stepFrame(delta) {
+        const slide = slides[index];
+        const set = frameSets.get(slide);
+        if (!set) return false;
+        const skipping = set.lead && delta > 0;  // 台本の途中で進めたら、最初のコマの説明へ移る
+        const at = skipping ? set.at : set.at + delta;
+        if (at < 0 || at > set.last) return false;
+        pauseMedia(slide);
+        set.show(at);
+        hideHint();
+        if (audioOn) playFrames(slide, true);
+        return true;
+      }
+
+      /* frames:end */
+      // 表が元の枠より高くなるときは、文字を少しずつ縮める
+      function fitTable(box) {
+        let scale = 1;
+        box.style.setProperty("--ts", 1);
+        while (box.firstElementChild.offsetHeight > box.clientHeight + 2 && scale > 0.6) {
+          scale -= 0.02;
+          box.style.setProperty("--ts", scale.toFixed(2));
+        }
+      }
+
+      // 頁内スクロールを出さないための調整。行間、文字の順に、収まるところまでだけ縮める。
+      function fitSlide(slide) {
+        const title = slide.querySelector(".slide-head h1");
+        const main = slide.querySelector(".slide-main");
+        const body = main && main.querySelector(".content-col");
+
+        if (title) {
+          const oneLine = function () {
+            return title.offsetHeight < parseFloat(getComputedStyle(title).fontSize) * 1.25 * 1.5;
+          };
+          let scale = 1;
+          while (!oneLine() && scale > 0.8) {
+            scale -= 0.04;
+            slide.style.setProperty("--hs", scale.toFixed(2));
+          }
+          if (!oneLine()) slide.style.removeProperty("--hs");
+        }
+        slide.querySelectorAll(".table-box").forEach(fitTable);
+        if (!body) return;
+
+        // 2回目以降も元の行間から調整し直せるように、最初の値を控えておく
+        if (!slide.dataset.line) slide.dataset.line = slide.style.getPropertyValue("--lh") || "1.36";
+        const baseLine = parseFloat(slide.dataset.line);
+        const apply = function (line, scale) {
+          slide.style.setProperty("--lh", line.toFixed(2));
+          slide.style.setProperty("--fs", scale.toFixed(2));
+        };
+        const overflows = function () {
+          return main.scrollHeight > main.clientHeight + 1;
+        };
+        const images = Array.from(slide.querySelectorAll("img.deco"));
+        const covered = function () {
+          if (!images.length) return false;
+          const range = document.createRange();
+          range.selectNodeContents(body);
+          const boxes = images.map(function (image) { return image.getBoundingClientRect(); });
+          return Array.from(range.getClientRects()).some(function (text) {
+            // 要素の枠ではなく、文字の行だけを見る
+            if (text.height > main.clientHeight * 0.16) return false;
+            return boxes.some(function (box) {
+              const dx = Math.min(box.right, text.right) - Math.max(box.left, text.left);
+              const dy = Math.min(box.bottom, text.bottom) - Math.max(box.top, text.top);
+              return dx > box.width * 0.08 && dy > text.height * 0.25;
+            });
+          });
+        };
+        // steps を順に試し、条件が消えた最初の値を使う
+        const settle = function (problem, line, scale, floor) {
+          const start = [line, scale];
+          while (problem()) {
+            if (line > 1.24) line -= 0.04;
+            else scale -= 0.02;
+            if (scale < floor) { apply(start[0], start[1]); return null; }
+            apply(line, scale);
+          }
+          return [line, scale];
+        };
+
+        slide.style.setProperty("--shift", 0);
+        apply(baseLine, 1);
+        const fitted = settle(overflows, baseLine, 1, 0.55) || [baseLine, 1];
+        // 飾り画像が文字に掛かる頁は、本文を少し下げるか、少し縮めれば離れる場合だけ動かす
+        for (let shift = 0; shift <= 5; shift += 1) {
+          slide.style.setProperty("--shift", shift);
+          if (overflows()) break;
+          if (!covered()) return;
+        }
+        slide.style.setProperty("--shift", 0);
+        settle(covered, fitted[0], fitted[1], Math.max(0.55, fitted[1] - 0.12));
+      }
+
+      // data-playlist のある動画は、同じ枠の中で順に再生し、最後まで流れたら最初に戻す
+      document.querySelectorAll("video[data-playlist]").forEach(function (video) {
+        const list = JSON.parse(video.dataset.playlist);
+        let position = 0;
+        video.rewindList = function () {
+          if (position === 0) return;
+          position = 0;
+          video.src = list[0];
+        };
+        video.addEventListener("ended", function (event) {
+          if (position + 1 >= list.length) { video.rewindList(); return; }
+          position += 1;
+          video.src = list[position];
+          video.play().catch(function () {});
+          // 次があるうちは「終わった」ことにしない（終わりのチャイムなどへ進ませない）
+          event.stopImmediatePropagation();
+        });
+      });
+
+      function pauseMedia(slide) {
+        /* frames:begin */
+        if (frameSets.has(slide)) frameSets.get(slide).halt();
+        slide.querySelectorAll(".frame-audio").forEach(function (el) { el.pause(); if (el.currentTime) el.currentTime = 0; });
+        /* frames:end */
+        slide.querySelectorAll("video, audio").forEach(function (el) {
+          el.pause();
+          if (el.classList.contains("narration")) el.currentTime = 0;
+          if (el.rewindList) el.rewindList();
+        });
+      }
+
+      function playNarration(slide) {
+        if (!audioOn) return;
+        /* frames:begin */
+        if (frameSets.has(slide)) { playFrames(slide); return; }
+        /* frames:end */
+        // 台本の音声、同じ頁の動画、終わりのチャイムの順に再生する
+        const pick = function (selector) { return Array.from(slide.querySelectorAll(selector)); };
+        const tracks = pick("audio.narration:not(.is-closing)")
+          .concat(pick(".media-col video"), pick("audio.is-closing"));
+        let cursor = 0;
+        function playNext() {
+          if (!audioOn || cursor >= tracks.length) return;
+          const track = tracks[cursor];
+          cursor += 1;
+          track.onended = playNext;
+          const playing = track.play();
+          if (playing && playing.catch) playing.catch(function () {});
+        }
+        playNext();
+      }
+
+      function setAudioOn(next) {
+        audioOn = next;
+        audioBtn.setAttribute("aria-pressed", audioOn ? "true" : "false");
+        audioBtn.textContent = audioOn ? "音声オン" : "音声オフ";
+        const current = slides[index];
+        if (!current) return;
+        if (audioOn) playNarration(current);
+        else pauseMedia(current);
+      }
+
+      function hideHint() {
+        document.getElementById("hint").classList.add("is-hidden");
+      }
+
+      function show(next) {
+        if (next < 0 || next >= total || next === index) return;
+        const current = slides[index];
+        pauseMedia(current);
+        current.classList.add("is-leaving");
+        current.classList.remove("is-active");
+        slides[next].classList.remove("is-leaving");
+        /* frames:begin */
+        // 次の頁から戻ったときは最後のコマ、それ以外は最初のコマから
+        if (frameSets.has(slides[next])) {
+          const set = frameSets.get(slides[next]);
+          set.show(next === index - 1 && !audioOn ? set.last : 0);
+        }
+        /* frames:end */
+        hideHint();
+        slides[next].classList.add("is-active");
+        index = next;
+        counter.textContent = (index + 1) + " / " + total;
+        progressBar.style.width = (((index + 1) / total) * 100) + "%";
+        try { history.replaceState(null, "", "#" + (index + 1)); } catch (error) {}
+        playNarration(slides[index]);
+        window.setTimeout(function () {
+          current.classList.remove("is-leaving");
+        }, 450);
+      }
+
+      /* frames:begin */
+      [["prevBtn", -1], ["nextBtn", 1]].forEach(function (item) {
+        document.getElementById(item[0]).addEventListener("click", function (event) {
+          if (stepFrame(item[1])) event.stopImmediatePropagation();
+        });
+      });
+      /* frames:end */
+      document.getElementById("prevBtn").addEventListener("click", function () { show(index - 1); });
+      document.getElementById("nextBtn").addEventListener("click", function () { show(index + 1); });
+      audioBtn.addEventListener("click", function () { setAudioOn(!audioOn); });
+
+      document.addEventListener("keydown", function (event) {
+        const tag = (event.target && event.target.tagName) || "";
+        if (tag === "INPUT" || tag === "TEXTAREA") return;
+        /* frames:begin */
+        const delta = { ArrowRight: 1, PageDown: 1, " ": 1, ArrowLeft: -1, PageUp: -1 }[event.key];
+        if (delta && stepFrame(delta)) { event.preventDefault(); return; }
+        /* frames:end */
+        if (event.key === "ArrowRight" || event.key === "PageDown" || event.key === " ") {
+          event.preventDefault();
+          show(index + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          show(index - 1);
+        } else if (event.key === "Home") {
+          event.preventDefault();
+          show(0);
+        } else if (event.key === "End") {
+          event.preventDefault();
+          show(total - 1);
+        } else if (event.key === "f" || event.key === "F") {
+          if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(function () {});
+          } else {
+            document.exitFullscreen().catch(function () {});
+          }
+        }
+      });
+
+      const capture = new URLSearchParams(location.search).get("capture");
+      if (capture) {
+        document.body.classList.add("is-capture");
+        const layer = new URLSearchParams(location.search).get("layer");
+        if (layer) document.body.classList.add("is-layer-" + layer);
+        index = Math.min(total - 1, Math.max(0, (parseInt(capture, 10) || 1) - 1));
+        // PDF や動画に、再生ボタンが写り込まないようにする
+        document.querySelectorAll("video").forEach(function (video) { video.controls = false; });
+      } else {
+        // 再読み込みしても、見ていた頁に戻る
+        const saved = parseInt(location.hash.slice(1), 10);
+        if (saved >= 1 && saved <= total) index = saved - 1;
+        window.setTimeout(hideHint, 5000);
+      }
+      slides.forEach(fitSlide);
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(function () { slides.forEach(fitSlide); });
+      }
+      slides.forEach(function (slide, slideIndex) {
+        slide.classList.toggle("is-active", slideIndex === index);
+      });
+      if (counter) counter.textContent = (index + 1) + " / " + total;
+      progressBar.style.width = (total ? (((index + 1) / total) * 100) : 0) + "%";
+    })();
+  </script>
+  <p class="below"><span class="turn">横向きにすると大きく見えます。</span><a href="2-10.pdf">配布用PDF</a><a href="../index.html#credit">出典</a></p>
+  <script src="../public.js"></script>
+</body>
+</html>

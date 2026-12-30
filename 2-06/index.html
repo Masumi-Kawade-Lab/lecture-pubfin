@@ -1,0 +1,1654 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>財政Ⅱ 第０６講 地方税・公債</title>
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="../public.css">
+  <style>
+    :root {
+      --paper: #f6f3ec;
+      --paper-deep: #efeae0;
+      --ink: #1c2830;
+      --ink-soft: #3d4c56;
+      --muted: #6b7780;
+      --line: #d9d1c3;
+      --accent: #2c5f66;
+      --accent-soft: #d7e6e4;
+      --gold: #a7844a;
+      --red: #c8201c;
+      --blue: #1f4fc4;
+      --shadow: 0 24px 60px rgba(12, 18, 22, 0.28);
+      --stage: #141b1f;
+      --radius: 18px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--stage);
+      color: var(--ink);
+      font-family: "Yu Gothic Medium", "Yu Gothic", "YuGothic", "Hiragino Sans", "Meiryo", sans-serif;
+      font-weight: 500;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 12px;
+      overflow: hidden;
+    }
+
+    .viewport {
+      width: min(100%, calc((100dvh - 72px) * 16 / 9));
+      max-height: calc(100dvh - 72px);
+      aspect-ratio: 16 / 9;
+      position: relative;
+    }
+
+    .deck {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      background: var(--paper);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    /* 文字も余白もスライドの幅に対する割合（cqw）で決める。画面の大きさが変わっても比率は同じ。
+       cqw は余白を除いた幅で計算されるので、.slide 自体には padding を付けない。
+       --f0 などは元の PowerPoint の文字サイズ、--fs と --lh は下の fitSlide() が調整する。 */
+    .slide {
+      container-type: size;
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--paper);
+      opacity: 0;
+      transform: translateX(28px);
+      pointer-events: none;
+      transition: opacity 0.45s var(--ease), transform 0.45s var(--ease);
+    }
+
+    .slide.is-active {
+      opacity: 1;
+      transform: none;
+      pointer-events: auto;
+      z-index: 2;
+    }
+
+    .slide.is-leaving {
+      opacity: 0;
+      transform: translateX(-22px);
+    }
+
+    .slide-kicker {
+      margin: 0 0 0.3em;
+      color: var(--accent);
+      letter-spacing: 0.16em;
+      font-size: 2cqw;
+      font-weight: 700;
+    }
+
+    .slide h1 {
+      margin: 0;
+      font-family: "Yu Mincho Demibold", "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "MS PMincho", serif;
+      font-weight: 600;
+      font-size: calc(var(--hf, 3.7) * var(--hs, 1) * 1cqw);
+      line-height: 1.25;
+      color: var(--ink);
+      letter-spacing: 0.02em;
+      word-break: auto-phrase;
+    }
+
+    .slide-rule {
+      width: 5.4cqw;
+      height: 0.22cqw;
+      margin: 0.5cqw 0 0;
+      background: linear-gradient(90deg, var(--gold), transparent);
+      border: 0;
+    }
+
+    /* 題名の高さと本文の始まりは、元のスライドの位置に合わせる */
+    .slide-head {
+      flex: none;
+      min-height: calc(var(--body-top, 22) * 1cqh);
+      padding-top: max(2.4cqh, calc(var(--title-y, 14.3) * 1cqh - var(--hf, 3.7) * 0.65cqw));
+      padding-bottom: 1cqh;
+    }
+
+    .slide-head, .slide-main {
+      margin-left: 4.4%;
+      margin-right: 3.8%;
+    }
+
+    .slide-main {
+      flex: 1;
+      min-height: 0;
+      padding-top: calc(var(--shift, 0) * 1cqh);
+      margin-bottom: 6cqh;
+    }
+
+    /* 小さな題名を図の端に重ねてある頁では、題名を図の上に出す */
+    .slide.small-title .slide-head { position: relative; z-index: 4; pointer-events: none; }
+
+    .slide.media-side .slide-head,
+    .slide.media-side .slide-main { margin-right: var(--text-right, 52%); }
+
+    .slide.media-below .slide-main { margin-bottom: calc((100 - var(--media-top)) * 1cqh + 1cqh); }
+
+    .slide .deco {
+      position: absolute;
+      object-fit: contain;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .slide .deco.is-flipped { scale: -1 1; }
+
+    .slide .deco.is-soft {
+      mask-image:
+        linear-gradient(to right, transparent, #000 var(--soft), #000 calc(100% - var(--soft)), transparent),
+        linear-gradient(to bottom, transparent, #000 var(--soft), #000 calc(100% - var(--soft)), transparent);
+      mask-composite: intersect;
+    }
+
+    .slide .deco-label {
+      position: absolute;
+      z-index: 4;
+      translate: -50% -50%;
+      font-size: calc(var(--f, 1) * 1.15cqw);
+      font-weight: 700;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .body-p, .bullets li {
+      color: var(--ink);
+      line-height: var(--lh, 1.36);
+      line-break: strict;
+      overflow-wrap: anywhere;
+    }
+
+    .body-p {
+      margin: 0 0 0.12em;
+      font-size: calc(var(--fp) * var(--fs, 1) * 1cqw);
+      white-space: pre-wrap;
+    }
+
+    .bullets {
+      margin: 0;
+      padding-left: calc(var(--f0) * var(--fs, 1) * 1.35cqw);
+    }
+
+    .bullets.lv1 { padding-left: calc(var(--f1) * var(--fs, 1) * 1.5cqw); }
+    .bullets.lv2 { padding-left: calc(var(--f2) * var(--fs, 1) * 1.8cqw); }
+    .bullets.lv3 { padding-left: calc(var(--f3) * var(--fs, 1) * 1.6cqw); }
+
+    .bullets li { margin: 0; }
+    .bullets.lv0 > li { font-size: calc(var(--f0) * var(--fs, 1) * 1cqw); }
+    .bullets.lv1 > li { font-size: calc(var(--f1) * var(--fs, 1) * 1cqw); }
+    .bullets.lv2 > li { font-size: calc(var(--f2) * var(--fs, 1) * 1cqw); }
+    .bullets.lv3 > li { font-size: calc(var(--f3) * var(--fs, 1) * 1cqw); }
+    .bullets.lv0 > li + li { margin-top: 0.14em; }
+    .body-p + .bullets, .bullets + .body-p { margin-top: calc(var(--fp) * var(--fs, 1) * 0.3cqw); }
+
+    /* 表。元のスライドの位置と列の幅に合わせ、入りきらないときは fitTable() が文字を縮める */
+    .table-box {
+      position: absolute;
+      z-index: 2;
+      font-size: calc(var(--f, 1.6) * var(--ts, 1) * 1cqw);
+    }
+
+    .table-flow {
+      margin: 0.6cqw 0;
+      font-size: calc(var(--fp) * var(--fs, 1) * 0.8cqw);
+    }
+
+    .slide table {
+      width: 100%;
+      border-collapse: collapse;
+      background: rgba(255, 255, 255, 0.6);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.25;
+    }
+
+    .table-box table { height: 100%; }
+    .slide :is(th, td) { padding: 0.1em 0.4em; border: 1px solid #b9b2a4; text-align: left; font-weight: 500; }
+    .slide th { background: var(--accent-soft); font-weight: 700; }
+    .slide :is(th, td).center { text-align: center; }
+    .slide :is(th, td).right { text-align: right; }
+
+    /* 番号だけの行（学生の考えを書き込む欄） */
+    .bullets li.blank { min-height: 1.75em; }
+
+    ol.bullets.lv0 { list-style-type: decimal; }
+    ol.bullets.lv1 { list-style-type: lower-alpha; }
+    ol.bullets.lv2 { list-style-type: lower-roman; }
+    ol.bullets.lv3 { list-style-type: decimal; }
+
+    .bullets > li::marker { color: var(--accent); }
+
+    .red { color: var(--red); }
+    .blue { color: var(--blue); }
+    a .red, a .blue { color: inherit; }
+
+    /* 数式画像は文字と同じ行に置き、文字の大きさに合わせて伸び縮みさせる */
+    .formula {
+      display: inline-block;
+      width: auto;
+      margin: -0.25em 0.2em;
+      vertical-align: middle;
+    }
+
+    .flow {
+      list-style: none;
+      display: flex;
+      align-items: stretch;
+      gap: 0;
+      margin: 0.9cqw 0 1.2cqw;
+      padding: 0;
+    }
+
+    .flow-step {
+      flex: 1 1 0;
+      min-width: 0;
+      margin-left: -1cqw;
+      padding: 1.5cqw 1.6cqw 1.5cqw 2.4cqw;
+      background: var(--accent-soft);
+      color: var(--ink);
+      text-align: center;
+      clip-path: polygon(0 0, calc(100% - 1.8cqw) 0, 100% 50%, calc(100% - 1.8cqw) 100%, 0 100%, 1.8cqw 50%);
+    }
+
+    .flow-step:first-child {
+      margin-left: 0;
+      padding-left: 1cqw;
+      clip-path: polygon(0 0, calc(100% - 1.8cqw) 0, 100% 50%, calc(100% - 1.8cqw) 100%, 0 100%);
+    }
+
+    .flow-step:nth-child(even) { background: #e7efe4; }
+
+    .flow-title {
+      display: block;
+      font-weight: 700;
+      font-size: 1.85cqw;
+      line-height: 1.3;
+    }
+
+    .flow-time {
+      display: block;
+      margin-top: 0.18em;
+      color: var(--accent);
+      font-size: 1.85cqw;
+      font-weight: 700;
+    }
+
+    .media-col {
+      display: flex;
+      flex-direction: column;
+      gap: 1cqw;
+    }
+
+    .slide:not(.slide--title) .media-col {
+      position: absolute;
+      z-index: 2;
+    }
+
+    .media-col img, .media-col video {
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+      object-fit: contain;
+      border-radius: 0.6cqw;
+      background: #fff;
+      box-shadow: 0 0.5cqw 1.2cqw rgba(28, 40, 48, 0.08);
+    }
+
+    /* frames:begin */
+    /* 図解のコマ。同じ枠に重ね、is-on の1枚だけを見せる */
+    .frames {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      border-radius: 0.6cqw;
+      background: #fff;
+      box-shadow: 0 0.5cqw 1.2cqw rgba(28, 40, 48, 0.08);
+      cursor: pointer;
+    }
+
+    .media-col .frame {
+      position: absolute;
+      inset: 0;
+      height: 100%;
+      border-radius: inherit;
+      box-shadow: none;
+      visibility: hidden;
+    }
+
+    .media-col .frame.is-on { visibility: inherit; }
+
+    .frame-no {
+      position: absolute;
+      top: 100%;
+      right: 0;
+      margin-top: 0.3cqw;
+      color: var(--muted);
+      font-size: 1.1cqw;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    body.is-capture .frame-no { display: none; }
+
+    @media print { .frame-no { display: none; } }
+
+    /* frames:end */
+    .narration { display: none; }
+
+    .slide-foot {
+      position: absolute;
+      left: 4.4%;
+      right: 4.4%;
+      bottom: 1.6cqh;
+      display: flex;
+      justify-content: space-between;
+      gap: 2cqw;
+      color: var(--muted);
+      font-size: 1.35cqw;
+      line-height: 1.3;
+    }
+
+    .slide.media-side .slide-foot { right: var(--text-right, 52%); }
+
+    .slide--title {
+      justify-content: center;
+      text-align: center;
+      background:
+        radial-gradient(circle at 12% 18%, rgba(44, 95, 102, 0.08), transparent 32%),
+        radial-gradient(circle at 88% 82%, rgba(167, 132, 74, 0.10), transparent 28%),
+        var(--paper);
+    }
+
+    .slide--title h1 { font-size: 6cqw; }
+
+    .slide--title .slide-rule { margin: 0.8cqw auto; }
+
+    .slide--title .subtitle {
+      margin: 0.4em 0 0;
+      font-size: 2.9cqw;
+      line-height: 1.4;
+      color: var(--ink-soft);
+      word-break: auto-phrase;
+    }
+
+    .slide--title .meta {
+      margin: 0.7em 0 0;
+      color: var(--ink-soft);
+      font-size: 2.1cqw;
+    }
+
+    .slide--title .media-col {
+      margin-top: 2cqw;
+      flex-direction: row;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .slide--title .media-col img {
+      flex: none;
+      width: auto;
+      max-width: 22%;
+      height: 19cqh;
+      box-shadow: none;
+      background: transparent;
+    }
+
+    .slide.is-active h1,
+    .slide.is-active .slide-kicker,
+    .slide.is-active .subtitle,
+    .slide.is-active .meta,
+    .slide.is-active .slide-rule {
+      animation: rise 0.55s var(--ease) both;
+    }
+
+    .slide.is-active .slide-kicker { animation-delay: 0.04s; }
+    .slide.is-active h1 { animation-delay: 0.10s; }
+    .slide.is-active .slide-rule { animation-delay: 0.18s; }
+    .slide.is-active .subtitle,
+    .slide.is-active .meta { animation-delay: 0.22s; }
+
+    .slide.is-active .body-p,
+    .slide.is-active .bullets li,
+    .slide.is-active .media-col > *,
+    .slide.is-active .deco,
+    .slide.is-active .deco-label,
+    .slide.is-active .table-box,
+    .slide.is-active .flow-step {
+      animation: rise 0.5s var(--ease) both;
+      animation-delay: calc(0.18s + var(--i, 0) * 0.07s);
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    .chrome {
+      width: min(100%, calc((100dvh - 72px) * 16 / 9));
+      height: 44px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 4px;
+      z-index: 5;
+    }
+
+    .chrome button {
+      appearance: none;
+      border: 1px solid #4d5c64;
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--ink);
+      border-radius: 999px;
+      min-width: 42px;
+      height: 36px;
+      padding: 0 12px;
+      cursor: pointer;
+      font: inherit;
+    }
+
+    .chrome button:hover { background: #fff; }
+
+    .progress {
+      flex: 1;
+      height: 4px;
+      background: #314047;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress > span {
+      display: block;
+      height: 100%;
+      width: 0;
+      background: var(--accent);
+      transition: width 0.35s var(--ease);
+    }
+
+    .counter {
+      min-width: 64px;
+      text-align: right;
+      color: #d5ddd8;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hint {
+      position: absolute;
+      top: 12px;
+      right: 16px;
+      color: var(--muted);
+      font-size: 12px;
+      z-index: 5;
+      transition: opacity 0.6s;
+    }
+
+    .hint.is-hidden { opacity: 0; }
+
+    .tts-script { display: none !important; }
+
+    a { color: var(--accent); }
+
+    @media (max-width: 800px) {
+      .hint { display: none; }
+    }
+
+    /* ブラウザの印刷で、全頁を1頁1枚で出す */
+    @media print {
+      @page { size: 13.333in 7.5in; margin: 0; }
+      html, body { display: block; height: auto; padding: 0; overflow: visible; background: none; }
+      .viewport, .deck { width: auto; height: auto; max-height: none; aspect-ratio: auto; overflow: visible; }
+      .deck { border-radius: 0; box-shadow: none; }
+      .chrome, .hint { display: none; }
+      .slide, .slide.is-active {
+        position: relative;
+        inset: auto;
+        width: 13.333in;
+        height: 7.5in;
+        opacity: 1;
+        transform: none;
+        break-after: page;
+        break-inside: avoid;
+        overflow: hidden;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+      }
+      .slide * { animation: none !important; transition: none !important; }
+    }
+
+    body.is-capture {
+      padding: 0;
+      background: var(--paper);
+    }
+
+    body.is-capture .chrome,
+    body.is-capture .hint { display: none; }
+
+    body.is-capture .viewport {
+      width: 1920px;
+      height: 1080px;
+      max-height: none;
+    }
+
+    /* MP4 では動画をこの枠に重ねるので、角を丸めない */
+    body.is-capture .slide:not(.slide--title) .media-col > * { border-radius: 0; }
+
+    body.is-capture .deck { border-radius: 0; box-shadow: none; }
+
+    body.is-capture .slide,
+    body.is-capture .slide * {
+      animation: none !important;
+      transition: none !important;
+    }
+
+    /* MP4 の出だし用に、文字を隠した画像を撮る（0: 題名も本文も隠す、1: 本文だけ隠す） */
+    body.is-layer-0 .slide :is(h1, .slide-kicker, .slide-rule),
+    body:is(.is-layer-0, .is-layer-1) .slide :is(.content-col, .subtitle, .meta, .deco, .deco-label, .table-box),
+    body:is(.is-layer-0, .is-layer-1) .slide--title .media-col { visibility: hidden; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .slide, .progress > span { transition: none; }
+      .slide.is-active h1,
+      .slide.is-active .slide-kicker,
+      .slide.is-active .subtitle,
+      .slide.is-active .meta,
+      .slide.is-active .slide-rule,
+      .slide.is-active .body-p,
+      .slide.is-active .bullets li,
+      .slide.is-active .media-col > *,
+      .slide.is-active .deco,
+      .slide.is-active .deco-label,
+      .slide.is-active .table-box,
+      .slide.is-active .flow-step { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="viewport">
+    <div class="deck" id="deck">
+<section class="slide slide--title" data-index="0" style="--fp:2.5;--f0:2.5;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.36;--title-y:33.8;--body-top:61.5">
+<p class="slide-kicker">財政学Ⅱ</p>
+<h1>第６講</h1>
+<hr class="slide-rule">
+<p class="subtitle">地方税・公債</p>
+<p class="meta">担当：川出 真清</p>
+<div class="media-col">
+<img src="img/s01_01.webp" alt="" style="--i:0">
+</div>
+<audio class="narration" preload="none" src="audio/open.mp3"></audio>
+<p class="credit">音声：VOICEVOX Nemo　イラスト：いらすとや</p>
+</section>
+<section class="slide" data-index="1" style="--fp:2.7;--f0:2.8;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.5;--title-y:15.0;--body-top:28.0">
+<header class="slide-head">
+<h1>事前課題：借金のイメージについて</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<p class="body-p" style="--i:0">借金と聞いて思い浮かぶことを挙げ、自分の考えを述べてください。</p>
+<p class="body-p" style="--i:1;font-size:calc(3.33 * var(--fs, 1) * 1cqw)"><strong>　</strong></p>
+<ol class="bullets lv0">
+<li class="blank" style="--i:2">
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s02_01.webp" alt="" style="left:79.70%;top:69.93%;width:13.92%;height:24.75%;">
+<div class="slide-foot"><span></span><span class="page-no">2</span></div>
+<audio class="narration" preload="none" src="audio/s02.mp3"></audio>
+</section>
+<section class="slide" data-index="2" style="--fp:2.5;--f0:1.82;--f1:1.56;--f2:1.95;--f3:1.95;--lh:1.4;--title-y:15.0;--body-top:23.5">
+<header class="slide-head">
+<h1>地方税の歴史</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">府県税(1878)と市町村税(1888)の法制化：営業税(一括税)、地租割(資産課税)、戸数割(地域単位の割当額を世帯単位で課税とされる)という、三新法(郡区町村編制法、府県会規則、地方税規則)の下での課税の開始
+</li>
+<li style="--i:1">地方税法および地方分与税法 (1940)：国税付随税制から市町村民税を独立強化(戸数割の廃止など)
+</li>
+<li style="--i:2">法人事業税導入(1948)：運上・冥加の流れを継承する業種別の一括税である営業税からの転換
+</li>
+<li style="--i:3">シャウプ税制に基づく地方税法(1950)と改正(1955)：個人市町村民税[均等割・所得割]、固定資産税の導入
+<ol class="bullets lv1">
+<li style="--i:4">望ましいとされる赤字企業にも課税する法人外形標準課税である附加価値税は制度的に加えられたものの実施されず、逆に望ましくないとされた法人住民税は市町村(1951)、都道府県(1954)に均等割・法人税割の形で導入
+</li>
+</ol>
+</li>
+<li style="--i:5">固定資産税(1959, 1964)、法人住民税(1984)の制限税率強化：地域間負担の均等化
+</li>
+<li style="--i:6">消費増税に伴う地方消費税の導入(1997)：消費税率の5％への引き上げに伴い、1％として導入
+</li>
+<li style="--i:7">市町村住民税 (1998)、固定資産税制限 (2004) の制限税率廃止：課税自主権の拡大
+</li>
+<li style="--i:8">法人事業税の外形標準課税導入(2004)：慢性的な赤字状況で資本金1億円超企業に一定額の課税
+</li>
+<li style="--i:9">税源移譲(2007)と地方法人特別税(2008)：10％の比例税率への一元化、法人税の地方配分
+</li>
+<li style="--i:10">ふるさと納税制度導入(2008)：故郷寄付金控除(2006)を拡大、返礼品
+</li>
+<li style="--i:11">復興特別住民税導入(2014)： 10年間県税・市民税を各500円賦課、後に森林環境税[国税]に変更(2024)
+</li>
+</ol>
+</div>
+</div>
+<div class="slide-foot"><span></span><span class="page-no">3</span></div>
+<audio class="narration" preload="none" src="audio/s03.mp3"></audio>
+</section>
+<section class="slide" data-index="3" style="--fp:2.5;--f0:2.48;--f1:2.12;--f2:1.77;--f3:1.59;--lh:1.4;--title-y:15.0;--body-top:23.6">
+<header class="slide-head">
+<h1>地方税の基幹部分と特徴【１】</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">住民税：所得に無関係な均等割と前年課税所得で課税される所得割
+<ol class="bullets lv1">
+<li style="--i:1">均等割：市町村民税3,000円、都道府県民税1,000円、非課税要件あり
+<ol class="bullets lv2">
+<li style="--i:2">復興特別税1,000円(2014・地方税)→森林環境税1,000円(2024・国からの譲与税)の上乗せ賦課
+</li>
+</ol>
+</li>
+<li style="--i:3">所得割：市町村民税6％、道府県民税4％ 、非課税要件あり
+<ol class="bullets lv2">
+<li style="--i:4">所得割は2006年度までは超過累進制：所得格差是正は国税に移管
+</li>
+</ol>
+</li>
+</ol>
+</li>
+<li style="--i:5">固定資産税：市町村の資産課税、固定資産評価額に定率課税
+<ol class="bullets lv1">
+<li style="--i:6">固定資産税評価額：土地は路線価を調整、家屋は再建築価格×経年減点補正率
+<ol class="bullets lv2">
+<li style="--i:7">土地家屋の評価額は3年間据え置き、評価替えを3年ごと実施、 公示価格の7割評価(1994から)
+<ol class="bullets lv3">
+<li style="--i:8">実勢価格(実際の価格)→公示価格（基準地点：実勢価格の50～90％） →固定資産税評価額（公示価格の70％）
+</li>
+</ol>
+</li>
+</ol>
+</li>
+<li style="--i:9">小規模住宅用地特例：住宅1戸の土地面積が200㎡以下→課税標準を1/6(1973:1/2, 74:1/4, 94～)
+<ol class="bullets lv2">
+<li style="--i:10">家屋を取り壊すと特例不適用で増税、特定空き家(空家対策特別措置法)も同様
+</li>
+</ol>
+</li>
+<li style="--i:11">都市計画税：都市計画区域内を要件、固定資産税と同じ形式の目的税
+<ol class="bullets lv2">
+<li style="--i:12">税率と特例による評価額変更は固定資産税とは異なる取扱い
+</li>
+</ol>
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s04_01.webp" alt="" style="left:83.46%;top:5.32%;width:10.87%;height:19.33%;">
+<div class="slide-foot"><span></span><span class="page-no">4</span></div>
+<audio class="narration" preload="none" src="audio/s04.mp3"></audio>
+</section>
+<section class="slide" data-index="4" style="--fp:2.5;--f0:2.26;--f1:1.94;--f2:1.61;--f3:1.95;--lh:1.48;--title-y:15.0;--body-top:22.3">
+<header class="slide-head">
+<h1>地方税の基幹部分と特徴【２】</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">法人住民税：法人居住への課税、法人税割と外形標準の均等割
+<ol class="bullets lv1">
+<li style="--i:1">法人税割：法人税額に税率をかける、均等割：資本金や従業員数で定額
+</li>
+</ol>
+</li>
+<li style="--i:2">事業税 (都道府県税)：事業活動への課税、事業所得の損金算入可能
+<ol class="bullets lv1">
+<li style="--i:3">個人事業と普通法人・特別法人(協同組合等)に区分、規模や業種で細分化
+<ol class="bullets lv2">
+<li style="--i:4">資本金1億円超法人は外形標準課税法人として追加部分の課税
+</li>
+</ol>
+</li>
+<li style="--i:5">個人事業税：法人ではない個人事業主を３分類して、事業所得に個別税率
+</li>
+<li style="--i:6">法人事業税：所得割(収入割)、外形標準課税法人は資本割、付加価値割も
+</li>
+<li style="--i:7">事業所税(市町村税)：政令市の一定規模以上の事業所に課す目的税
+<ol class="bullets lv2">
+<li style="--i:8">資産割：事業所床面積、従業者割：従業者給与総額、免税点有り
+</li>
+</ol>
+</li>
+</ol>
+</li>
+<li style="--i:9">源泉分離課税の利子所得への都道府県民税利子割が5％(国税は15.315％)
+<ol class="bullets lv1">
+<li style="--i:10">口座のある金融機関等の営業所等(支店)が所在する都道府県の税収
+<ol class="bullets lv2">
+<li style="--i:11">口座所有者の居所ではないため、ネット銀行の支店は東京に偏在して税収が東京に有利
+</li>
+</ol>
+</li>
+<li style="--i:12">上場株式の配当への配当割、上場株式等の譲渡益への株式等譲渡所得割もある
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s05_01.webp" alt="" style="left:83.08%;top:4.70%;width:13.66%;height:24.29%;">
+<div class="slide-foot"><span></span><span class="page-no">5</span></div>
+<audio class="narration" preload="none" src="audio/s05.mp3"></audio>
+</section>
+<section class="slide" data-index="5" style="--fp:2.5;--f0:2.48;--f1:2.12;--f2:1.77;--f3:1.95;--lh:1.4;--title-y:12.6;--body-top:19.1">
+<header class="slide-head">
+<h1>地方における課税自主権</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">課税自主権：地方税の税目や税率設定が可能
+<ol class="bullets lv1">
+<li style="--i:1">税率の分類：法定税率(制限税率付)、一定税率、任意税率
+</li>
+<li style="--i:2">法定外税：法定外普通税を許可制から協議・同意制と法定外目的税の創設(2000)、税率引下等の法定外税の変更の国関与廃止(2004)
+<ol class="bullets lv2">
+<li style="--i:3">宿泊税(東京都：大型ディーゼル車高速道路利用税、パチンコ税等は構想のみ)、狭小住戸集合住宅税(東京都豊島区)、環境未来税(北九州市)、別荘等所有税(熱海市)
+</li>
+</ol>
+</li>
+<li style="--i:4">超過税率と標準税率未満課税(独自課税)：法人事業税の制限税率を緩和(2003)、固定資産税は超過課税の制約緩和と制限税率を廃止(2004)、法人住民税超過分を環境対策利用
+</li>
+<li style="--i:5">不均一課税：特定条件に別税率を設定(資本金１億円超の法人住民税・事業税)
+</li>
+<li style="--i:6">地域決定型地方税制特例措置 (2012)：課税標準や税額を変更可能
+</li>
+</ol>
+</li>
+<li style="--i:7">国税と連動した課税構造：103万円の壁引き上げに伴う減収
+<ol class="bullets lv1">
+<li style="--i:8">国税の給与所得控除、扶養控除の引き上げと特定親族扶養控除の創設に連動
+<ol class="bullets lv2">
+<li style="--i:9">依存財源だが地方交付税交付金も所得税の減少分がそのまま反映
+</li>
+</ol>
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s06_01.webp" alt="" style="left:79.34%;top:7.99%;width:10.85%;height:19.28%;">
+<div class="slide-foot"><span></span><span class="page-no">6</span></div>
+<audio class="narration" preload="none" src="audio/s06.mp3"></audio>
+</section>
+<section class="slide" data-index="6" style="--fp:2.5;--f0:2.48;--f1:2.12;--f2:1.77;--f3:1.95;--lh:1.4;--title-y:15.0;--body-top:22.8">
+<header class="slide-head">
+<h1>公債の種類</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">普通債：年度をまたぐ歳出需要を賄う普通債(国債・地方債)
+<ol class="bullets lv1">
+<li style="--i:1">内債と外債：債券の募集先が国内か国外かの区分
+</li>
+<li style="--i:2">円建債と外貨建債：債券が円建てか外貨建かの区分
+</li>
+</ol>
+</li>
+<li style="--i:3">発行方法と発行期間の種別：多様な方法での資金調達
+<ol class="bullets lv1">
+<li style="--i:4">固定利付債：満期が中期 (2・5年)、長期 (10年)、超長期 (20・30・40年)
+</li>
+<li style="--i:5">割引債：国庫短期証券 (満期が 6ヶ月・1年の割引短期国債)
+</li>
+</ol>
+</li>
+<li style="--i:6">普通債の区分：つなぎ国債は復興債や年金特例債、子供特例債など
+<ol class="bullets lv1">
+<li style="--i:7">建設債：財政法4条 (4条債)、地方財政法5条
+</li>
+<li style="--i:8">特例債：個別立法による赤字債、地方は通常基金で処理
+</li>
+<li style="--i:9">借換債：発行済債務の借換債務、日銀乗換による引受、前倒債もある
+</li>
+<li style="--i:10">その他：個別事情で一時的に発行される復興債、年金特例国債
+<ol class="bullets lv2">
+<li style="--i:11">つなぎ国債：将来の償還財源を担保させたうえで発行する公債
+</li>
+</ol>
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s07_01.webp" alt="" style="left:81.71%;top:9.50%;width:12.69%;height:15.91%;">
+<div class="slide-foot"><span></span><span class="page-no">7</span></div>
+<audio class="narration" preload="none" src="audio/s07.mp3"></audio>
+</section>
+<section class="slide" data-index="7" style="--fp:2.5;--f0:2.7;--f1:2.31;--f2:1.93;--f3:1.95;--lh:1.4;--title-y:15.0;--body-top:20.8">
+<header class="slide-head">
+<h1>国債の種類</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">普通債：建設国債、赤字特例国債、借換債、つなぎ国債
+<ol class="bullets lv1">
+<li style="--i:1">日銀引き受け禁止：財政法5条、金融市場によるチェック機能の活用
+</li>
+</ol>
+</li>
+<li style="--i:2">財政投融資特別会計国債(財投債)：特殊法人融資のため財投特会債券
+<ol class="bullets lv1">
+<li style="--i:3">政府関係機関債(特別債)：特殊法人発行の政府保証債と保証のない特殊債
+<ol class="bullets lv2">
+<li style="--i:4">財投機関債 ：独立行政法人や特殊法人が発行する政府保証がない債券
+</li>
+</ol>
+</li>
+</ol>
+</li>
+<li style="--i:5">繰延債：国債発行で償還期日まで延期、あるいは償還を目的とせず
+<ol class="bullets lv1">
+<li style="--i:6">交付国債：資金の給付の代わりに国債を提供して、償還として現金を給付
+</li>
+<li style="--i:7">出資・拠出国債：資本の代わりに無利子国債を提供して、資本金の代用
+</li>
+</ol>
+</li>
+<li style="--i:8">国庫短期証券・借入金：年度内の資金のやりくり
+<ol class="bullets lv1">
+<li style="--i:9">国庫短期証券：政府と特殊法人の出納上の資金繰り、 6ヶ月未満の短期債
+</li>
+<li style="--i:10">借入金：短期の資金繰り、議決を経た範囲内、一時借入金は年度内返済
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s08_01.webp" alt="" style="left:76.86%;top:5.32%;width:19.59%;height:23.68%;">
+<div class="slide-foot"><span></span><span class="page-no">8</span></div>
+<audio class="narration" preload="none" src="audio/s08.mp3"></audio>
+</section>
+<section class="slide" data-index="8" style="--fp:2.5;--f0:2.48;--f1:2.12;--f2:1.77;--f3:1.59;--lh:1.4;--title-y:15.0;--body-top:21.9">
+<header class="slide-head">
+<h1>地方債の種類</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">地方財政法5条により建設や災害、出資などで発行(原則：30年上限、均等償還)
+<ol class="bullets lv1">
+<li style="--i:1">総務大臣または知事に『事前協議』、『同意』を得られると交付税措置などが得られる
+<ol class="bullets lv2">
+<li style="--i:2">起債充当率：建設事業の事業費のうち地方債で充当してよい割合
+<ol class="bullets lv3">
+<li style="--i:3">充当率を超える起債が必要な場合も総務大臣や都道府県知事の「同意」のもとで発行可能<br>（一般事業債、行政改革推進債、後述の特例債である退職手当債も同様）
+</li>
+</ol>
+</li>
+<li style="--i:4">財源対策債：起債充当率不足分時の財政支援(約半分)を伴う建設地方債
+</li>
+<li style="--i:5">一般事業債、防災・減災事業債、過疎対策事業債、辺地対策事業債、地域活性化事業債、行政改革推進債、公共用地先行取得等事業債、公共施設等適正管理推進事業債の、公営企業債、山村振興等農林漁業施策事業債、義務教育施設整備事業債、社会福祉施設整備事業債、環境整備事業債など
+</li>
+</ol>
+</li>
+<li style="--i:6">特例債：赤字時の特例的に認められる、資金手当債とも呼ばれる
+<ol class="bullets lv2">
+<li style="--i:7">臨時財政対策債(2001)：地方交付税不足分を分担、全額交付税算入
+</li>
+<li style="--i:8">減収補填債：標準的な税収予測（標準税収入額など）や過年度実績に対して税収が減収した場合
+</li>
+<li style="--i:9">ほかに、退職手当債、減税補填債、公共施設等除却債など
+</li>
+</ol>
+</li>
+</ol>
+</li>
+<li style="--i:10">起債許可制度(起債制限)：財政指標制限超は総務大臣等の許可
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s09_01.webp" alt="" style="left:83.82%;top:5.32%;width:9.31%;height:16.55%;">
+<div class="slide-foot"><span></span><span class="page-no">9</span></div>
+<audio class="narration" preload="none" src="audio/s09.mp3"></audio>
+</section>
+<section class="slide" data-index="9" style="--fp:2.5;--f0:2.92;--f1:2.5;--f2:2.08;--f3:1.95;--lh:1.56;--title-y:15.0;--body-top:22.2">
+<header class="slide-head">
+<h1>地方政府の基金利用</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">財政調整基金：税収不足や災害時に取り崩しが可能
+<ol class="bullets lv1">
+<li style="--i:1">災害復旧費、不況時の税収減少分の補填、緊急的な公共事業の財源
+</li>
+</ol>
+</li>
+<li style="--i:2">減債基金：大規模償還資金を支出するための積立基金
+<ol class="bullets lv1">
+<li style="--i:3">満期償還財源（最長30年）への準備や繰上償還のための支出財源
+</li>
+<li style="--i:4">税収不足で減債基金からの借入し、積み立て不足が生じることがある
+<ol class="bullets lv2">
+<li style="--i:5">積立不足分は実質公債費比率と将来負担比率で悪化処理される
+</li>
+</ol>
+</li>
+</ol>
+</li>
+<li style="--i:6">特定目的基金：産業・教育・文化等振興事業への基金
+<ol class="bullets lv1">
+<li style="--i:7">運用収益による事業補助や学校や地域の施設補強
+</li>
+</ol>
+</li>
+<li style="--i:8"><a href="https://www.soumu.go.jp/iken/zaisei/jyoukyou_shiryou/index.html" target="_blank" rel="noopener">財政状況資料集</a>：各基金の残高が確認可能
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s10_01.webp" alt="" style="left:83.82%;top:5.32%;width:9.31%;height:16.55%;">
+<div class="slide-foot"><span></span><span class="page-no">10</span></div>
+<audio class="narration" preload="none" src="audio/s10.mp3"></audio>
+</section>
+<section class="slide" data-index="10" style="--fp:2.5;--f0:2.7;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.4;--title-y:15.0;--body-top:26.6">
+<header class="slide-head">
+<h1>国債の歴史【１】</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">日本初の国債発行 (1870)：鉄道建設、ポンド建て
+</li>
+<li style="--i:1">新公債発行開始 (1873)：同年新旧公債条例公布
+</li>
+<li style="--i:2">国債日銀引受と市中売却 (1932)：高橋財政の最初の日銀引受
+</li>
+<li style="--i:3">2.26事件 (1936)：高橋是清暗殺による財政規律崩壊
+</li>
+<li style="--i:4">日本銀行法施行 (1942)：管理通貨制度への完全移行
+</li>
+<li style="--i:5">財政法施行 (1947)：日銀引受の禁止
+</li>
+<li style="--i:6">戦後初の政府保証債 (1953)：国鉄及び電々公社
+</li>
+<li style="--i:7">戦後初の赤字国債発行 (1965)：シ団引受再開、1年限り
+</li>
+<li style="--i:8">戦後初の建設国債発行 (1966)：赤字ではない投資のためとして毎年
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s11_01.webp" alt="" style="left:72.29%;top:7.03%;width:20.83%;height:15.93%;">
+<div class="slide-foot"><span></span><span class="page-no">11</span></div>
+<audio class="narration" preload="none" src="audio/s11.mp3"></audio>
+</section>
+<section class="slide" data-index="11" style="--fp:2.5;--f0:2.48;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.4;--title-y:15.0;--body-top:21.6">
+<header class="slide-head">
+<h1>国債の歴史【２】</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">減債制度 (1968)：公債を削減する意欲を制度化
+</li>
+<li style="--i:1">国債の年限延長 (1972)：7年から 10年、国債の恒常化のため長期資金
+</li>
+<li style="--i:2">特例公債法 (1975)：赤字国債の再開、以後ほぼ毎年
+</li>
+<li style="--i:3">中期国債ファンド発売 (1980)：国債を利用した貯蓄商品の開発
+</li>
+<li style="--i:4">15年変動利付債発行 (2000)：利子などを多様化して消化
+</li>
+<li style="--i:5">物価連動国債 (2004)：元本の実質価値を維持、インフレ予測などに活用
+</li>
+<li style="--i:6">特例公債法の複数年化(2012)：毎年立法から4～5年単位へ
+</li>
+<li style="--i:7">国債市場特別参加者制度開始(2004)：シ団引受の廃止(2006)
+</li>
+<li style="--i:8">超長期国債を買い入れ消却の検討(2025)：見送りとなったが大きな課題
+</li>
+<li style="--i:9">年央ヒアリング導入と変動利付国債の導入検討(2026)：消化促進への対応
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s12_01.webp" alt="" style="left:79.76%;top:6.05%;width:13.37%;height:23.76%;">
+<div class="slide-foot"><span></span><span class="page-no">12</span></div>
+<audio class="narration" preload="none" src="audio/s12.mp3"></audio>
+</section>
+<section class="slide" data-index="12" style="--fp:2.5;--f0:2.92;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.4;--title-y:12.9;--body-top:20.9">
+<header class="slide-head">
+<h1>国債と政府純資産の規模</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">国債の規模：普通国債残高と特例公債の規模
+</li>
+<li style="--i:1">金融資産を引いた純金融債務残高と固定資産を含む正味資産
+</li>
+</ol>
+</div>
+</div>
+<div class="table-box" style="left:51.61%;top:39.09%;width:46.25%;height:48.89%;--f:1.53;--i:2"><table><colgroup><col style="width:18.62%"><col style="width:21.92%"><col style="width:18.62%"><col style="width:22.22%"><col style="width:18.62%"></colgroup><tr><th class="left">(10億円)</th><th class="right">中央政府</th><th class="right">地方政府</th><th class="right">社会保障基金</th><th class="right">三部門共通</th></tr><tr><td class="left"></td><td colspan="4" class="center">1994年 暦年</td></tr><tr><td class="left">非金融資産</td><td class="right">47,477</td><td class="right">201,324</td><td class="right">1,038</td><td class="right">401,385</td></tr><tr><td class="left">金融資産</td><td class="right">79,036</td><td class="right">62,397</td><td class="right">201,993</td><td class="right"></td></tr><tr><td class="left">負債</td><td class="right">296,471</td><td class="right">109,127</td><td class="right">31,827</td><td class="right"></td></tr><tr><td class="left">正味資産</td><td class="right"></td><td class="right"></td><td class="right"></td><td class="right">557,224</td></tr><tr><td class="left"></td><td colspan="4" class="center">2024年 暦年</td></tr><tr><td class="left">非金融資産</td><td class="right">69,976</td><td class="right">180,037</td><td class="right">249</td><td class="right">736,047</td></tr><tr><td class="left">金融資産</td><td class="right">370,605</td><td class="right">116,799</td><td class="right">394,989</td><td class="right"></td></tr><tr><td class="left">負債</td><td class="right">1,236,342</td><td class="right">182,048</td><td class="right">23,179</td><td class="right"></td></tr><tr><td class="left">正味資産</td><td class="right"></td><td class="right"></td><td class="right"></td><td class="right">427,132</td></tr></table></div>
+<img class="deco" src="img/s13_01.webp" alt="" style="left:2.14%;top:37.94%;width:47.86%;height:53.76%;">
+<div class="slide-foot"><span>内閣府「国民経済計算」より作成</span><span class="page-no">13</span></div>
+<audio class="narration" preload="none" src="audio/s13.mp3"></audio>
+</section>
+<section class="slide" data-index="13" style="--fp:1.94;--f0:2.92;--f1:2.5;--f2:1.95;--f3:1.95;--lh:1.4;--title-y:15.0;--body-top:26.6">
+<header class="slide-head">
+<h1>保有者構成</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main" style="margin-right:65.6%">
+<div class="content-col">
+<p class="body-p" style="--i:0">出典：財務省HP</p>
+<ol class="bullets lv0">
+<li style="--i:1">国債保有の半数は日本銀行
+<ol class="bullets lv1">
+<li style="--i:2">海外は約8％
+</li>
+<li style="--i:3">1年以内の短期債務の保有は海外
+</li>
+</ol>
+</li>
+<li style="--i:4">民間部門はインフレなどの金利上昇による売却損も
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s14_01.webp" alt="" style="left:35.42%;top:22.48%;width:63.55%;height:60.89%;">
+<div class="slide-foot"><span></span><span class="page-no">14</span></div>
+<audio class="narration" preload="none" src="audio/s14.mp3"></audio>
+</section>
+<section class="slide" data-index="14" style="--fp:2.42;--f0:2.75;--f1:2.29;--f2:1.89;--f3:1.95;--lh:1.52;--title-y:14.2;--body-top:22.4">
+<header class="slide-head">
+<h1>公債の規範</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">政府債務は国家の負担なのか：<span class="red">広義の公債管理政策</span>
+<ol class="bullets lv1">
+<li style="--i:1"><strong>均衡財政主義</strong>：財政赤字は原則的に出すべきでない
+</li>
+<li style="--i:2"><strong>ケインズ主義</strong>：景気安定化のためには積極的に財政赤字を是認
+</li>
+<li style="--i:3"><strong>無税国家志向</strong>：赤字ではなく黒字を出して政府支出の原資とする
+</li>
+<li style="--i:4"><strong>最適課税志向</strong>：税率変更は超過負担を生むので赤字是認
+</li>
+<li style="--i:5"><strong>最適成長志向</strong>：過剰貯蓄など動学的非効率解消のために赤字是認
+</li>
+</ol>
+</li>
+<li style="--i:6">政府債務を適切に運営：<span class="red">狭義の公債管理政策</span>
+<ol class="bullets lv1">
+<li style="--i:7"><strong>償還コスト最小化(ワーレン・スミス)</strong>：低金利なら長期公債、高金利なら短期公債
+</li>
+<li style="--i:8"><strong>景気の安定化(ロルフ、トービン)</strong>：短期公債で好景気時に集中返済して資金供給
+</li>
+<li style="--i:9"><strong>中立的公債管理(フリードマン)</strong>：公債の満期構成が経済に混乱を与えない
+</li>
+</ol>
+</li>
+<li style="--i:10">我が国の原則：建設国債の原則、市中消化の原則
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s15_01.webp" alt="" style="left:81.32%;top:11.07%;width:10.36%;height:17.44%;">
+<div class="slide-foot"><span></span><span class="page-no">15</span></div>
+<audio class="narration" preload="none" src="audio/s15.mp3"></audio>
+</section>
+<section class="slide" data-index="15" style="--fp:2.5;--f0:2.82;--f1:1.75;--f2:1.95;--f3:1.95;--lh:1.4;--title-y:15.0;--body-top:26.0">
+<header class="slide-head">
+<h1>公債に関する見解</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">公債原則：公債発行に関する正否に関する見解
+<ol class="bullets lv1">
+<li style="--i:1">アダム・スミス：非生産的な公債発行は民間資本を吸収するので経済への負担
+</li>
+<li style="--i:2">ワグナー：政府の資本的経費や戦費に限り、公債発行は妥当（我が国の建設公債原則に影響）
+</li>
+<li style="--i:3">ハンセン：フィスカル・ポリシーでは景気対策に課税より公債発行のほうが効果が高い
+</li>
+</ol>
+</li>
+<li style="--i:4">公債負担転嫁論：公債発行がもたらす負担者に関する見解（１９６０年代を中心に）
+<ol class="bullets lv1">
+<li style="--i:5">ラーナー：内国債ならば国内の貸し借りのため負担はないが、外国債は利払いで国富を減少
+</li>
+<li style="--i:6">ブキャナン：公債発行は将来の元利払いへの課税を意味するので個人にとっては将来負担
+</li>
+<li style="--i:7">モディリアーニ：公債が民間投資を吸収、将来の生産機会を奪う形で将来にわたって負担
+</li>
+<li style="--i:8">ボーエン：公債は将来の元利払いへの課税が生じるため、便益を得ない将来世代にも負担
+</li>
+<li style="--i:9">リカード：公債は将来の課税を予見する家計は貯蓄行動で対応、公債発行による減税は政策効果なし
+</li>
+<li style="--i:10">バロー：公債は将来の課税を伴うが、将来世代への利他動機があれば、遺産を通じた対応をとる
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s16_01.webp" alt="" style="left:80.35%;top:5.98%;width:15.12%;height:32.97%;">
+<img class="deco" src="img/s16_02.webp" alt="" style="left:82.50%;top:7.15%;width:4.20%;height:7.47%;">
+<div class="slide-foot"><span></span><span class="page-no">16</span></div>
+<audio class="narration" preload="none" src="audio/s16.mp3"></audio>
+</section>
+<section class="slide" data-index="16" style="--fp:2.5;--f0:2.7;--f1:2.31;--f2:1.93;--f3:1.95;--lh:1.4;--title-y:15.0;--body-top:23.4">
+<header class="slide-head">
+<h1>公債消化に向けた取り組み</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0">入札方法：募集予定額に達する価格や利回で取引
+<ol class="bullets lv1">
+<li style="--i:1">コンベンショナル方式：各自が提示した個別条件で成立
+</li>
+<li style="--i:2">ダッチ方式：最低の条件で成立、超長期債や国短証券、物価連動債など
+</li>
+</ol>
+</li>
+<li style="--i:3">リスクフリーレートの形成：破綻リスクのない市場の基準金利
+<ol class="bullets lv1">
+<li style="--i:4">イールドカーブコントロール(YCC)：中央銀行が金利構造の基準として利用
+</li>
+</ol>
+</li>
+<li style="--i:5">国債市場特別参加者制度：一定割合以上の応札・落札が義務
+<ol class="bullets lv1">
+<li style="--i:6">大規模金融機関が財務省に意見しつつ、国債を大量に仕入れて販売
+</li>
+</ol>
+</li>
+<li style="--i:7">指値オペ(2016～)：一定金利以上の国債の無制限買い入れ
+<ol class="bullets lv1">
+<li style="--i:8">金利と国債価格は反比例の関係→金利上昇や国債価格の下落
+<ol class="bullets lv2">
+<li style="--i:9">国債の買い入れは通貨発行を誘発→インフレや通貨価値の下落
+</li>
+</ol>
+</li>
+<li style="--i:10">国債の買い支えと同じ意味合い、底値保証による市場規律の弛緩
+</li>
+</ol>
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s17_01.webp" alt="" style="left:81.37%;top:5.32%;width:13.36%;height:23.75%;">
+<div class="slide-foot"><span></span><span class="page-no">17</span></div>
+<audio class="narration" preload="none" src="audio/s17.mp3"></audio>
+</section>
+<section class="slide" data-index="17" style="--fp:2.5;--f0:3.2;--f1:2.67;--f2:1.87;--f3:1.95;--lh:1.53;--title-y:14.2;--body-top:20.3">
+<header class="slide-head">
+<h1>政府債務の持続可能性について</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<ol class="bullets lv0">
+<li style="--i:0"><strong><span class="red">ドーマー条件</span></strong>：GDP成長率と政府債務の利率に着目
+<ol class="bullets lv1">
+<li style="--i:1">財政赤字を出さず、政府債務の利払いだけを全額借り入れた場合に、雪だるま式に増えることになるか否か
+</li>
+<li style="--i:2">成長率≧利子率⇒持続可能、成長率＜利子率⇒財政破綻
+</li>
+</ol>
+</li>
+<li style="--i:3"><strong><span class="red"> ボーン条件</span></strong>：政府債務対GDP比の長期的安定性に着目
+<ol class="bullets lv1">
+<li style="--i:4">一時的な状況には一喜一憂せず、対GDP比で政府債務残高が長期的に安定させる取り組みをしているかどうかを統計的に判定
+</li>
+<li style="--i:5">政府債務の増加が財政黒字をもたらす傾向にあるのか
+</li>
+</ol>
+</li>
+<li style="--i:6">持続可能性の条件も立場によって使い方が異なることに注意
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s18_01.webp" alt="" style="left:88.06%;top:4.00%;width:8.44%;height:15.00%;">
+<div class="slide-foot"><span></span><span class="page-no">18</span></div>
+<audio class="narration" preload="none" src="audio/s18.mp3"></audio>
+</section>
+<section class="slide" data-index="18" style="--fp:2.52;--f0:2.34;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.3;--title-y:15.0;--body-top:23.0">
+<header class="slide-head">
+<h1>考察：信用と生活について</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<p class="body-p" style="--i:0">信用が生活に果たす役割について、思いつくことを意見交換してみましょう。</p>
+<p class="body-p" style="--i:1;font-size:calc(3.47 * var(--fs, 1) * 1cqw)"><strong>　</strong></p>
+<ol class="bullets lv0">
+<li style="--i:2"><br><strong>　</strong><br><strong>　</strong><br><strong>　</strong><br><strong>　</strong><br><strong>　</strong>
+</li>
+</ol>
+<p class="body-p" style="--i:3;font-size:calc(1.94 * var(--fs, 1) * 1cqw)">発言得点の申請は、<a href="https://forms.gle/iTPvGSz4dniWGbZ27" target="_blank" rel="noopener">こちら</a>か授業中掲示のQRコードで。</p>
+<p class="body-p" style="--i:4;font-size:calc(1.94 * var(--fs, 1) * 1cqw)">※ 授業内の発言が認められていないのに申請をすると、</p>
+<p class="body-p" style="--i:5;font-size:calc(1.94 * var(--fs, 1) * 1cqw)">　　<u><strong><span class="red">授業妨害としてマイナス３０点</span></strong></u>される可能性があります</p>
+</div>
+</div>
+<img class="deco" src="img/s19_01.webp" alt="" style="left:86.66%;top:72.78%;width:9.65%;height:22.57%;">
+<div class="slide-foot"><span></span><span class="page-no">19</span></div>
+<audio class="narration" preload="none" src="audio/s19.mp3"></audio>
+</section>
+<section class="slide" data-index="19" style="--fp:2.5;--f0:2.8;--f1:2.0;--f2:1.95;--f3:1.95;--lh:1.5;--title-y:15.0;--body-top:28.0">
+<header class="slide-head">
+<h1>事後課題：日本の政府債務について</h1>
+<hr class="slide-rule">
+</header>
+<div class="slide-main">
+<div class="content-col">
+<p class="body-p" style="--i:0">今回の授業を受けて、日本の政府債務の将来について、思ったことや考えたことを、１つ詳しく解説してください。</p>
+<p class="body-p" style="--i:1;font-size:calc(3.33 * var(--fs, 1) * 1cqw)"><strong>　</strong></p>
+<ol class="bullets lv0">
+<li class="blank" style="--i:2">
+</li>
+</ol>
+</div>
+</div>
+<img class="deco" src="img/s20_01.webp" alt="" style="left:84.00%;top:72.54%;width:12.45%;height:22.13%;">
+<div class="slide-foot"><span></span><span class="page-no">20</span></div>
+<audio class="narration" preload="none" src="audio/s20.mp3"></audio>
+<audio class="narration is-closing" preload="none" src="audio/close.mp3"></audio>
+</section>
+      <div class="hint" id="hint">← → で移動　F で全画面</div>
+    </div>
+  </div>
+  <div class="chrome">
+    <a class="back" href="../index.html">一覧</a>
+    <button type="button" id="prevBtn" aria-label="前のスライド">前</button>
+    <div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
+    <div class="counter" id="counter">1 / 20</div>
+    <button type="button" id="audioBtn" aria-pressed="false">音声オフ</button>
+    <button type="button" id="nextBtn" aria-label="次のスライド">次</button>
+  </div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const total = slides.length;
+      const counter = document.getElementById("counter");
+      const progressBar = document.getElementById("progressBar");
+      const audioBtn = document.getElementById("audioBtn");
+      let index = 0;
+      let audioOn = false;
+
+      /* frames:begin */
+      // 図解のコマ。頁ごとに、今どのコマを見せているかと、自動で進めるための状態を持つ
+      const frameSets = new Map();
+      slides.forEach(function (slide) {
+        const box = slide.querySelector(".frames");
+        if (!box) return;
+        const images = Array.from(box.querySelectorAll(".frame"));
+        const set = {
+          at: 0,
+          last: images.length - 1,
+          audios: Array.from(box.querySelectorAll(".frame-audio")),
+          run: 0,        // 再生を始めるか止めるたびに増やし、前の再生の続きが動かないようにする
+          timer: 0,
+          lead: false,   // 図解の前の台本を読んでいる間
+          finished: false,
+        };
+        set.show = function (at) {
+          set.at = at;
+          set.finished = false;
+          images.forEach(function (image, number) { image.classList.toggle("is-on", number === at); });
+          box.querySelector(".frame-no").textContent = images.length > 1 ? (at + 1) + " / " + images.length : "";
+        };
+        set.halt = function () {
+          set.run += 1;
+          set.lead = false;
+          window.clearTimeout(set.timer);
+        };
+        box.addEventListener("click", function () { stepFrame(1); });
+        frameSets.set(slide, set);
+      });
+
+      // 台本の音声、コマごとの音声、終わりのチャイムの順に再生し、コマを自動で進める
+      function playFrames(slide, skipLead) {
+        const set = frameSets.get(slide);
+        set.halt();
+        const run = set.run;
+        const lead = skipLead ? [] : Array.from(slide.querySelectorAll("audio.narration:not(.is-closing)"));
+        const closing = Array.from(slide.querySelectorAll("audio.is-closing"));
+        const play = function (track, next) {
+          track.onended = function () { if (set.run === run) next(); };
+          const playing = track.play();
+          if (playing && playing.catch) playing.catch(function () {});
+        };
+        const playList = function (list, next) {
+          if (!list.length) { next(); return; }
+          play(list[0], function () { playList(list.slice(1), next); });
+        };
+        const playFrame = function () {
+          set.lead = false;
+          const audio = set.audios[set.at];
+          play(audio, function () {
+            set.timer = window.setTimeout(function () {
+              if (set.run !== run) return;
+              if (set.at < set.last) { set.show(set.at + 1); playFrame(); return; }
+              set.finished = true;
+              playList(closing, function () {});
+            }, parseFloat(audio.dataset.pause) * 1000);
+          });
+        };
+        if (set.finished) set.show(0);
+        set.lead = lead.length > 0;
+        playList(lead, playFrame);
+      }
+
+      // コマを1つ進める・戻す。これ以上動かせないときは false を返し、頁の移動に任せる
+      function stepFrame(delta) {
+        const slide = slides[index];
+        const set = frameSets.get(slide);
+        if (!set) return false;
+        const skipping = set.lead && delta > 0;  // 台本の途中で進めたら、最初のコマの説明へ移る
+        const at = skipping ? set.at : set.at + delta;
+        if (at < 0 || at > set.last) return false;
+        pauseMedia(slide);
+        set.show(at);
+        hideHint();
+        if (audioOn) playFrames(slide, true);
+        return true;
+      }
+
+      /* frames:end */
+      // 表が元の枠より高くなるときは、文字を少しずつ縮める
+      function fitTable(box) {
+        let scale = 1;
+        box.style.setProperty("--ts", 1);
+        while (box.firstElementChild.offsetHeight > box.clientHeight + 2 && scale > 0.6) {
+          scale -= 0.02;
+          box.style.setProperty("--ts", scale.toFixed(2));
+        }
+      }
+
+      // 頁内スクロールを出さないための調整。行間、文字の順に、収まるところまでだけ縮める。
+      function fitSlide(slide) {
+        const title = slide.querySelector(".slide-head h1");
+        const main = slide.querySelector(".slide-main");
+        const body = main && main.querySelector(".content-col");
+
+        if (title) {
+          const oneLine = function () {
+            return title.offsetHeight < parseFloat(getComputedStyle(title).fontSize) * 1.25 * 1.5;
+          };
+          let scale = 1;
+          while (!oneLine() && scale > 0.8) {
+            scale -= 0.04;
+            slide.style.setProperty("--hs", scale.toFixed(2));
+          }
+          if (!oneLine()) slide.style.removeProperty("--hs");
+        }
+        slide.querySelectorAll(".table-box").forEach(fitTable);
+        if (!body) return;
+
+        // 2回目以降も元の行間から調整し直せるように、最初の値を控えておく
+        if (!slide.dataset.line) slide.dataset.line = slide.style.getPropertyValue("--lh") || "1.36";
+        const baseLine = parseFloat(slide.dataset.line);
+        const apply = function (line, scale) {
+          slide.style.setProperty("--lh", line.toFixed(2));
+          slide.style.setProperty("--fs", scale.toFixed(2));
+        };
+        const overflows = function () {
+          return main.scrollHeight > main.clientHeight + 1;
+        };
+        const images = Array.from(slide.querySelectorAll("img.deco"));
+        const covered = function () {
+          if (!images.length) return false;
+          const range = document.createRange();
+          range.selectNodeContents(body);
+          const boxes = images.map(function (image) { return image.getBoundingClientRect(); });
+          return Array.from(range.getClientRects()).some(function (text) {
+            // 要素の枠ではなく、文字の行だけを見る
+            if (text.height > main.clientHeight * 0.16) return false;
+            return boxes.some(function (box) {
+              const dx = Math.min(box.right, text.right) - Math.max(box.left, text.left);
+              const dy = Math.min(box.bottom, text.bottom) - Math.max(box.top, text.top);
+              return dx > box.width * 0.08 && dy > text.height * 0.25;
+            });
+          });
+        };
+        // steps を順に試し、条件が消えた最初の値を使う
+        const settle = function (problem, line, scale, floor) {
+          const start = [line, scale];
+          while (problem()) {
+            if (line > 1.24) line -= 0.04;
+            else scale -= 0.02;
+            if (scale < floor) { apply(start[0], start[1]); return null; }
+            apply(line, scale);
+          }
+          return [line, scale];
+        };
+
+        slide.style.setProperty("--shift", 0);
+        apply(baseLine, 1);
+        const fitted = settle(overflows, baseLine, 1, 0.55) || [baseLine, 1];
+        // 飾り画像が文字に掛かる頁は、本文を少し下げるか、少し縮めれば離れる場合だけ動かす
+        for (let shift = 0; shift <= 5; shift += 1) {
+          slide.style.setProperty("--shift", shift);
+          if (overflows()) break;
+          if (!covered()) return;
+        }
+        slide.style.setProperty("--shift", 0);
+        settle(covered, fitted[0], fitted[1], Math.max(0.55, fitted[1] - 0.12));
+      }
+
+      // data-playlist のある動画は、同じ枠の中で順に再生し、最後まで流れたら最初に戻す
+      document.querySelectorAll("video[data-playlist]").forEach(function (video) {
+        const list = JSON.parse(video.dataset.playlist);
+        let position = 0;
+        video.rewindList = function () {
+          if (position === 0) return;
+          position = 0;
+          video.src = list[0];
+        };
+        video.addEventListener("ended", function (event) {
+          if (position + 1 >= list.length) { video.rewindList(); return; }
+          position += 1;
+          video.src = list[position];
+          video.play().catch(function () {});
+          // 次があるうちは「終わった」ことにしない（終わりのチャイムなどへ進ませない）
+          event.stopImmediatePropagation();
+        });
+      });
+
+      function pauseMedia(slide) {
+        /* frames:begin */
+        if (frameSets.has(slide)) frameSets.get(slide).halt();
+        slide.querySelectorAll(".frame-audio").forEach(function (el) { el.pause(); if (el.currentTime) el.currentTime = 0; });
+        /* frames:end */
+        slide.querySelectorAll("video, audio").forEach(function (el) {
+          el.pause();
+          if (el.classList.contains("narration")) el.currentTime = 0;
+          if (el.rewindList) el.rewindList();
+        });
+      }
+
+      function playNarration(slide) {
+        if (!audioOn) return;
+        /* frames:begin */
+        if (frameSets.has(slide)) { playFrames(slide); return; }
+        /* frames:end */
+        // 台本の音声、同じ頁の動画、終わりのチャイムの順に再生する
+        const pick = function (selector) { return Array.from(slide.querySelectorAll(selector)); };
+        const tracks = pick("audio.narration:not(.is-closing)")
+          .concat(pick(".media-col video"), pick("audio.is-closing"));
+        let cursor = 0;
+        function playNext() {
+          if (!audioOn || cursor >= tracks.length) return;
+          const track = tracks[cursor];
+          cursor += 1;
+          track.onended = playNext;
+          const playing = track.play();
+          if (playing && playing.catch) playing.catch(function () {});
+        }
+        playNext();
+      }
+
+      function setAudioOn(next) {
+        audioOn = next;
+        audioBtn.setAttribute("aria-pressed", audioOn ? "true" : "false");
+        audioBtn.textContent = audioOn ? "音声オン" : "音声オフ";
+        const current = slides[index];
+        if (!current) return;
+        if (audioOn) playNarration(current);
+        else pauseMedia(current);
+      }
+
+      function hideHint() {
+        document.getElementById("hint").classList.add("is-hidden");
+      }
+
+      function show(next) {
+        if (next < 0 || next >= total || next === index) return;
+        const current = slides[index];
+        pauseMedia(current);
+        current.classList.add("is-leaving");
+        current.classList.remove("is-active");
+        slides[next].classList.remove("is-leaving");
+        /* frames:begin */
+        // 次の頁から戻ったときは最後のコマ、それ以外は最初のコマから
+        if (frameSets.has(slides[next])) {
+          const set = frameSets.get(slides[next]);
+          set.show(next === index - 1 && !audioOn ? set.last : 0);
+        }
+        /* frames:end */
+        hideHint();
+        slides[next].classList.add("is-active");
+        index = next;
+        counter.textContent = (index + 1) + " / " + total;
+        progressBar.style.width = (((index + 1) / total) * 100) + "%";
+        try { history.replaceState(null, "", "#" + (index + 1)); } catch (error) {}
+        playNarration(slides[index]);
+        window.setTimeout(function () {
+          current.classList.remove("is-leaving");
+        }, 450);
+      }
+
+      /* frames:begin */
+      [["prevBtn", -1], ["nextBtn", 1]].forEach(function (item) {
+        document.getElementById(item[0]).addEventListener("click", function (event) {
+          if (stepFrame(item[1])) event.stopImmediatePropagation();
+        });
+      });
+      /* frames:end */
+      document.getElementById("prevBtn").addEventListener("click", function () { show(index - 1); });
+      document.getElementById("nextBtn").addEventListener("click", function () { show(index + 1); });
+      audioBtn.addEventListener("click", function () { setAudioOn(!audioOn); });
+
+      document.addEventListener("keydown", function (event) {
+        const tag = (event.target && event.target.tagName) || "";
+        if (tag === "INPUT" || tag === "TEXTAREA") return;
+        /* frames:begin */
+        const delta = { ArrowRight: 1, PageDown: 1, " ": 1, ArrowLeft: -1, PageUp: -1 }[event.key];
+        if (delta && stepFrame(delta)) { event.preventDefault(); return; }
+        /* frames:end */
+        if (event.key === "ArrowRight" || event.key === "PageDown" || event.key === " ") {
+          event.preventDefault();
+          show(index + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          show(index - 1);
+        } else if (event.key === "Home") {
+          event.preventDefault();
+          show(0);
+        } else if (event.key === "End") {
+          event.preventDefault();
+          show(total - 1);
+        } else if (event.key === "f" || event.key === "F") {
+          if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(function () {});
+          } else {
+            document.exitFullscreen().catch(function () {});
+          }
+        }
+      });
+
+      const capture = new URLSearchParams(location.search).get("capture");
+      if (capture) {
+        document.body.classList.add("is-capture");
+        const layer = new URLSearchParams(location.search).get("layer");
+        if (layer) document.body.classList.add("is-layer-" + layer);
+        index = Math.min(total - 1, Math.max(0, (parseInt(capture, 10) || 1) - 1));
+        // PDF や動画に、再生ボタンが写り込まないようにする
+        document.querySelectorAll("video").forEach(function (video) { video.controls = false; });
+      } else {
+        // 再読み込みしても、見ていた頁に戻る
+        const saved = parseInt(location.hash.slice(1), 10);
+        if (saved >= 1 && saved <= total) index = saved - 1;
+        window.setTimeout(hideHint, 5000);
+      }
+      slides.forEach(fitSlide);
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(function () { slides.forEach(fitSlide); });
+      }
+      slides.forEach(function (slide, slideIndex) {
+        slide.classList.toggle("is-active", slideIndex === index);
+      });
+      if (counter) counter.textContent = (index + 1) + " / " + total;
+      progressBar.style.width = (total ? (((index + 1) / total) * 100) : 0) + "%";
+    })();
+  </script>
+  <p class="below"><span class="turn">横向きにすると大きく見えます。</span><a href="2-06.pdf">配布用PDF</a><a href="../index.html#credit">出典</a></p>
+  <script src="../public.js"></script>
+</body>
+</html>
